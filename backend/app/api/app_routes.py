@@ -477,6 +477,13 @@ async def admin_notify_gate_set(body: NotifyGateIn, user: AppUser = Depends(requ
     return {"kinds": await asyncio.to_thread(notify_gate.listing)}
 
 
+@router.get("/admin/irina-ops")
+async def admin_irina_ops(guild_id: str = "1093915551174234212", days: int = 14, _: AppUser = Depends(require_admin)):
+    """イリーナの中身（会話・裏方・見張り・費用・異常）。人ごとの一覧は出さず、人数だけ"""
+    from ..services import irina_ops
+    return await asyncio.to_thread(irina_ops.summary, guild_id, max(1, min(int(days), 60)))
+
+
 @router.get("/admin/push-log")
 async def admin_push_log(limit: int = 30, _: AppUser = Depends(require_admin)):
     return await asyncio.to_thread(db.list_push_log, max(1, min(limit, 100)))

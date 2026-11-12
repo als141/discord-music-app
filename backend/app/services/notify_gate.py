@@ -15,6 +15,7 @@ KINDS: Dict[str, str] = {
     "push_game_deals": "セール・無料配布のまとめ（アプリの通知、1 日 1 回）",
     "push_game_gather": "VC に人がそろったら（アプリの通知）",
     "discord_weekly_recap": "今週のドデカを #一般 に投稿（日曜 21 時）",
+    "discord_watch": "頼まれた見張り（VC に N 人そろった・誰かが VC に来た・時刻）を、頼んだ本人へのメンションで知らせる",
 }
 _warned: set = set()
 

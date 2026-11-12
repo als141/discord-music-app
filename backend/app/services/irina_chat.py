@@ -24,6 +24,10 @@
 - キャラ設定: `~/irina_persona.txt` を無加工で使用（mtime で即反映）。変わったらチェーンを切り替える。
   system prompt はこのファイル + ツールや Discord 表現の【参考情報】+ メモ/要約だけで、応答の長さ等の「ルール」は入れない
 - voice プロセス（Discord クライアントを持つ側）で動く。LLM 呼び出しは非同期なので音声再生を止めない
+- **中の人（2026-11-13〜）**: 表で喋るのは Grok だけ。Grok は `delegate` で Claude / GPT（irina_workers）に調べ物・考え事を渡せる。
+  その場で返す quick と、裏で回して終わったら元の発言に返信する background（irina_tasks）。動画生成（Grok Imagine Video）も裏で回す。
+  結果に口調を付けて伝えるのは Grok（deliver）。各ターンには「いまの様子」（VC・プレイ中・再生中）を 1 行添える
+- 費用: Grok の会話は llm_budget に vendor="xai-chat"、裏方は anthropic / openai で記録（月の上限は llm_budget）
 """
 import asyncio
 import io
@@ -41,7 +45,8 @@ from xai_sdk.chat import file as xai_file, image, system, text, tool, tool_resul
 from xai_sdk.tools import code_execution, get_tool_call_type, image_generation, web_search, x_search
 
 from .. import db
-from . import irina_code, irina_images, irina_prompt, irina_tools, irina_trends
+from . import (game_shelf, irina_code, irina_images, irina_ops, irina_prompt, irina_router, irina_tasks, irina_tools,
+               irina_trends, irina_video, irina_watch, irina_workers, llm_budget, now_playing_status)
 
 JST = timezone(timedelta(hours=9))
 
@@ -84,6 +89,10 @@ ERROR_NOTICE_COOLDOWN_SEC = 300  # 障害時の謝罪メッセージは 5 分に
 MEMORY_MAX_NOTES = 40
 DEBUG = os.getenv("IRINA_CHAT_DEBUG") == "1"  # ツール往復ごとの様子をログに出す
 READ_CODE_PER_MESSAGE = 8        # 1 回の返事で read_code を使える回数（読み回って $0.3 かかった実測から）
+# 1 回の返事で各ツールを使える回数。Grok が自分で fetch_url を 42 回叩いて $0.52・116 秒かかった実測（2026-11-13）から。
+# 使い切ったら次の往復はツール無しで締めさせる。何度も調べる仕事は delegate（裏方）に任せる方が速くて安い
+TOOL_CAPS_PER_MESSAGE = {"read_code": READ_CODE_PER_MESSAGE, "fetch_url": 5, "http_request": 10, "delegate": 3, "watch": 4, "irina_status": 2,
+                         "generate_image": 4, "generate_video": 1, "remember": 4, "forget": 4, "refresh_x_trends": 1}
 
 _client: Optional[AsyncClient] = None
 _locks: Dict[int, asyncio.Lock] = {}
@@ -258,9 +267,39 @@ DISCORD_FORMATTING_REFERENCE = """
 - 埋め込み（embed）やボタン付きメッセージ、リアクション、別チャンネルへの投稿は http_request の service="discord" で Discord API を直接叩けば作れる（例: POST /channels/{id}/messages に {"embeds":[{"title":"…","description":"…","color":16729344,"fields":[{"name":"…","value":"…"}],"image":{"url":"…"}}]}、PUT /channels/{id}/messages/{message_id}/reactions/{emoji}/@me）
 - 返信でのメンション通知はこちら側で無効化されている（<@id> と書いても通知は飛ばない）"""
 
+# サーバーの空気（ルールではなく、そのサーバーについての事実）。中身はリポの外のファイル（公開リポに載せない）:
+#   `IRINA_CULTURE_FILE`（既定 ~/irina_culture.md）を、`IRINA_CULTURE_GUILD_IDS`（既定ドデカ）のサーバーでだけ参考情報に足す。
+#   中身はメンバーの過去の会話の集計から作った要約なので、PUBLIC な GitHub に置かない（2026-11-13）
+CULTURE_FILE_DEFAULT = "~/irina_culture.md"
+DODEKA_GUILD_ID = 1093915551174234212
+_culture_cache: Dict[str, Any] = {"key": None, "text": ""}
+
+
+def _culture_text() -> str:
+    path = os.path.expanduser(os.getenv("IRINA_CULTURE_FILE") or CULTURE_FILE_DEFAULT)
+    try:
+        st = os.stat(path)
+    except OSError:
+        return ""
+    key = f"{st.st_mtime_ns}:{st.st_size}"
+    if _culture_cache["key"] != key:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                _culture_cache["text"] = f.read().strip()
+            _culture_cache["key"] = key
+        except OSError:
+            return ""
+    return str(_culture_cache["text"] or "")
+
+
+def _culture_guilds() -> Set[int]:
+    raw = os.getenv("IRINA_CULTURE_GUILD_IDS") or str(DODEKA_GUILD_ID)
+    return {int(x) for x in raw.split(",") if x.strip().isdigit()}
+
 
 def _reference_block(message: discord.Message) -> str:
-    return REFERENCE_INTRO + _environment_block(message) + DISCORD_FORMATTING_REFERENCE
+    culture = _culture_text() if message.guild and message.guild.id in _culture_guilds() else ""
+    return REFERENCE_INTRO + _environment_block(message) + DISCORD_FORMATTING_REFERENCE + (("\n" + culture) if culture else "")
 
 
 def _harness_prompt_version() -> str:
@@ -270,7 +309,7 @@ def _harness_prompt_version() -> str:
     古い会話（古い system prompt 入り）が使われ続け、短文のままだった（2026-09-21 05:16 の実害）"""
     import hashlib
     import inspect
-    src = REFERENCE_INTRO + DISCORD_FORMATTING_REFERENCE
+    src = REFERENCE_INTRO + DISCORD_FORMATTING_REFERENCE + _culture_text()   # 空気のファイルを書き換えても新しいチェーンに
     try:
         src += inspect.getsource(_environment_block) + inspect.getsource(_build_system_prompt)
     except Exception:
@@ -287,6 +326,7 @@ def _environment_block(message: discord.Message) -> str:
         f"- 場所: Discord サーバー「{guild.name}」(guild_id={guild.id}) の #{getattr(channel, 'name', 'bot')} (channel_id={channel.id})。あなた（bot）の user_id={me.id if me else '?'}",
         ("- このチャンネルでは、あなたは呼ばれなくても全部の発言に返事をしている" if is_chat_channel(channel)
          else "- このチャンネルは普段は人同士の会話の場で、あなたは @メンションされたときや自分の発言に返信されたときだけ返事をしている。それ以外の発言は参考として渡される"),
+        "- 各発言の前に「（いまの様子: …）」として、いま VC にいる人・プレイ中のゲーム・音楽の再生状況が添えられることがある（このボットが見ている事実）",
         "- 発言は「[時刻(JST)] 名前 (user_id=…): 内容」の形で届く。添付があれば [添付: …] と書かれ、画像・PDF・Word/Excel/PowerPoint・テキスト/コードはそのまま読める形で一緒に渡される。音声・ボイスメッセージは文字起こしが本文に添えられる。動画は中身が渡らない",
         "- 使えるツール:",
         "  - web_search / x_search: Web と X（Twitter）の検索（xAI 側で実行）",
@@ -305,7 +345,16 @@ def _environment_block(message: discord.Message) -> str:
         " / GET /openapi.json（全エンドポイント一覧）。"
         " service=\"discord\" は Discord REST API v10（bot トークンで実行）で、path は /guilds/{guild_id}/channels, /channels/{id}/messages?limit=20,"
         " POST /channels/{id}/messages（body {\"content\": \"...\"}）, /guilds/{guild_id}/members/{user_id}, /guilds/{guild_id}/voice-states/{user_id}, /guilds/{guild_id}/members?limit=100 など",
-        "  - fetch_url: 任意の公開 URL の本文テキストを取得（HTML はタグを落として最大 8000 文字）",
+        "  - fetch_url: 任意の公開 URL の本文テキストを取得（HTML はタグを落として最大 8000 文字）。1 回の返事で 5 回まで。たくさんのページや API を回って調べる仕事は delegate の方が速くて安い",
+        "  - 調べ物のやり方（実測）: 1 回の検索で済まない調べ物（値段・セール・比較・複数の情報源の突き合わせ・正確さが要る事実）は、最初から delegate に渡すのがいちばん速くて安い。"
+        "自分で fetch_url や http_request を何度も回すと、そのたびに会話全体を読み直すので遅く高い（自分で 42 回回して 116 秒・$0.52 だった問いが、delegate なら 10〜20 秒・$0.03〜0.05）",
+        "  - delegate: 中の人（裏方）に仕事を任せる。brain=claude（Claude: 深く考える・正確さ・長い文章・計画・コード）/ gpt（GPT: 速い調べ物・最新の事実）/ both（両方に同時に聞いて見比べる）/ auto。"
+        "background=false（既定）ならその場で結果が返る（10〜60 秒）。background=true は大きな仕事用で、裏で数分かけて調べ、終わったら元の発言への返信として結果があなたに渡されるので、"
+        "そのとき伝えればいい（いまは一言だけ）。裏方は口調なしの中身だけを返す。依頼文は裏方が誤解しないように具体的に書く（誰が何を知りたいか・条件）。"
+        "裏方は Web とこのボットの API・このサーバーの Discord・ソースコードを読める（操作はしない）。断られたら自分で答える",
+        "  - watch: 「揃ったら教えて」「22 時に呼んで」を見張り、そろったら頼んだ本人にメンションして知らせる（1 回きり、既定は朝 5 時まで。特定の人の出入りは見張らない）。オーナーが許可していないと使えない",
+        "  - irina_status: いまのこのボットの事実（VC への接続・再生中か・キュー・稼働時間・動いているコミット・会話の頭や裏方の調子・今月の費用）。「動く？」「壊れてる？」と聞かれたら",
+        "  - generate_video: Grok Imagine で短い動画（音付き、最大 15 秒）を作る。数分かかるので裏で作り、できたら元の発言への返信で添付される（1 日の本数に上限あり）",
         "  - remember / forget: このサーバーについて長く覚えておくメモの保存と削除（保存したメモは下の【覚えていること】として毎回渡される）",
         "  - refresh_x_trends: knowledge の『X トレンドメモ』を今すぐ更新（通常は 1 日 1 回自動）",
         "  - read_code: あなた（イリーナ）自身のソースコードを読む。GitHub の als141/discord-music-app の main と同じで、いま動いているもの"
@@ -369,7 +418,7 @@ GENERATE_IMAGE_TOOL = tool(
     name="generate_image",
     description=(
         "xAI の画像モデルで画像を 1 枚生成して Discord に添付する（明示指定版）。image_generation との違い: "
-        "モデルを指定できる（既定 grok-imagine-image-2.0、高品質は grok-imagine-image-quality）、PNG で返せる、"
+        "モデルを指定できる（既定 grok-imagine-image-2.0）、PNG で返せる、"
         "transparent=true で背景を透過にできる、アスペクト比を指定できる、use_attached_images=true でこの発言に添付された画像を参照画像にできる。"
         "「透過 PNG」「背景なし」「アイコン/スタンプ用」「縦長/横長」「高品質で」と頼まれたときはこちら。"
         "会話の流れで前の生成画像を編集するときは image_generation の方が向く"
@@ -381,7 +430,7 @@ GENERATE_IMAGE_TOOL = tool(
             "transparent": {"type": "boolean", "description": "背景を透過にする（PNG）"},
             "format": {"type": "string", "enum": ["png", "jpg"], "description": "出力形式。既定 png"},
             "aspect_ratio": {"type": "string", "enum": ["1:1", "3:4", "4:3", "9:16", "16:9", "2:3", "3:2", "1:2", "2:1"]},
-            "model": {"type": "string", "enum": ["grok-imagine-image-2.0", "grok-imagine-image-quality", "grok-imagine-image"]},
+            "model": {"type": "string", "enum": ["grok-imagine-image-2.0", "grok-imagine-image"]},
             "use_attached_images": {"type": "boolean", "description": "この発言に添付された画像を参照画像として使う（image-to-image）"},
         },
         "required": ["prompt"],
@@ -415,6 +464,74 @@ READ_CODE_TOOL = tool(
         "required": ["action"],
     },
 )
+DELEGATE_TOOL = tool(
+    name="delegate",
+    description=(
+        "中の人（裏方の AI）に調べ物・考え事を任せる。brain: claude=深い思考・正確さ・長い文章・計画・コード / gpt=速い Web 調べ・最新の事実 / "
+        "both=両方に同時に聞いて見比べる / auto。background=false（既定）はその場で結果が返る（10〜60 秒）。ふつうの質問・最新情報の確認・ちょっとした比較はこれ。"
+        "background=true は裏で数分かけて深く調べ（費用も 10 倍ほど）、終わったら元の発言への返信で伝える。大きな調査・比較表・計画・長い文章・コードを書くなど、"
+        "その場では終わらない仕事だけに使う。"
+        "task は裏方への依頼文（口調なしで具体的に。誰が何を知りたいか、条件、欲しい形）"
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "task": {"type": "string", "description": "裏方への依頼文"},
+            "brain": {"type": "string", "enum": ["auto", "claude", "gpt", "both"]},
+            "background": {"type": "boolean", "description": "true なら裏で回して後で返信（数分かかる仕事）"},
+        },
+        "required": ["task"],
+    },
+)
+GENERATE_VIDEO_TOOL = tool(
+    name="generate_video",
+    description=(
+        "Grok Imagine で短い動画を作る（既定は音付き・8 秒・720p）。数分かかるので裏で作り、できたら元の発言への返信で添付される。"
+        "use_attached_image=true でこの発言に添付された画像を最初のコマにできる。1 日の本数に上限がある"
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "prompt": {"type": "string", "description": "動画の内容（場面・動き・音）"},
+            "duration": {"type": "integer", "description": "秒（1〜15、既定 8）"},
+            "quality": {"type": "string", "enum": ["standard", "high"], "description": "high は 1080p 相当で高い"},
+            "aspect_ratio": {"type": "string", "enum": ["16:9", "9:16", "1:1"]},
+            "audio": {"type": "boolean", "description": "音を付ける（既定 true）"},
+            "use_attached_image": {"type": "boolean"},
+        },
+        "required": ["prompt"],
+    },
+)
+WATCH_TOOL = tool(
+    name="watch",
+    description=(
+        "頼まれた条件を見張って、そろったら頼んだ本人に（この発言への返信で）メンションして知らせる。1 回知らせたら終わり。"
+        "action=set: kind=gather（同じ VC に min_people 人以上が 2〜3 分そろったら。channel_id で VC を指定もできる）/ time（in_minutes=何分後 か at=HH:MM 日本時間 で、note を添えてリマインド）。"
+        "特定の人の出入りは見張らない（相手の同意が無いので）。"
+        "期限は既定で次の朝 5 時（hours で変えられる、最長 7 日）。action=list: 頼んだ本人の見張り一覧。action=cancel: watch_id を消す（頼んだ本人だけ）"
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "action": {"type": "string", "enum": ["set", "list", "cancel"]},
+            "kind": {"type": "string", "enum": ["gather", "time"]},
+            "min_people": {"type": "integer"},
+            "channel_id": {"type": "string"},
+            "user_id": {"type": "string"},
+            "at": {"type": "string", "description": "HH:MM（日本時間）"},
+            "in_minutes": {"type": "number", "description": "time のとき、いまから何分後か（at の代わり）"},
+            "note": {"type": "string", "description": "知らせるときに添えるメモ（リマインドの中身など）"},
+            "hours": {"type": "number", "description": "期限（時間）"},
+            "watch_id": {"type": "integer"},
+        },
+        "required": ["action"],
+    },
+)
+STATUS_TOOL = tool(
+    name="irina_status",
+    description="いまのこのボットの状態の事実を返す（VC への接続・再生中か・キューの長さ・稼働時間・最後の起動・動いているコミット・Grok / Claude / OpenAI の調子と今月の費用・最近の裏仕事の失敗）。「動く？」「壊れてる？」「流れない」と言われたとき",
+    parameters={"type": "object", "properties": {}},
+)
 FETCH_URL_TOOL = tool(
     name="fetch_url",
     description="メッセージに貼られた URL など、任意の公開 Web ページの本文テキストを取得する（HTML はタグを落として最大 8000 文字）。検索ではなく『このリンクの中身』を読むときに使う",
@@ -431,7 +548,9 @@ def _tools(guild_id: str, *, allow_images: bool = True):
         tools.append(code_execution())
     if IMAGE_GEN_ENABLED and allow_images and _images_left_today(guild_id) > 0:
         tools.append(image_generation())
-    tools += [HTTP_REQUEST_TOOL, FETCH_URL_TOOL, READ_CODE_TOOL, REMEMBER_TOOL, FORGET_TOOL, REFRESH_TRENDS_TOOL]
+    tools += [HTTP_REQUEST_TOOL, FETCH_URL_TOOL, READ_CODE_TOOL, DELEGATE_TOOL, WATCH_TOOL, STATUS_TOOL, REMEMBER_TOOL, FORGET_TOOL, REFRESH_TRENDS_TOOL]
+    if irina_video.enabled():
+        tools.append(GENERATE_VIDEO_TOOL)
     if IMAGE_GEN_ENABLED and allow_images and _images_left_today(guild_id) > 0:
         tools.append(GENERATE_IMAGE_TOOL)
     return tools
@@ -445,20 +564,28 @@ async def _execute_tool(tc, message: discord.Message, ctx: Optional[Dict[str, An
     except ValueError:
         return json.dumps({"error": "arguments が JSON ではない"}, ensure_ascii=False)
     actor = f"{getattr(message.author, 'display_name', message.author.name)}({message.author.id})"
+    used = ctx.setdefault("tool_calls", {})
+    cap = TOOL_CAPS_PER_MESSAGE.get(name)
+    if cap is not None and int(used.get(name, 0)) >= cap:
+        if name in ("fetch_url", "http_request"):
+            return json.dumps({"error": f"この返事で {name} を使えるのは {cap} 回まで。続きの調べ物は delegate（裏方）に任せるか、ここまでで分かったことで答えて"}, ensure_ascii=False)
+        ctx["force_answer"] = True
+        return json.dumps({"error": f"この返事で {name} を使えるのは {cap} 回まで。ここまでで分かったことで答えて"}, ensure_ascii=False)
+    used[name] = int(used.get(name, 0)) + 1
     try:
         if name == "http_request":
             result = await irina_tools.http_request(
                 args.get("service", ""), args.get("method", "GET"), args.get("path", ""),
                 args.get("query"), args.get("body"), actor=actor,
                 guild_id=str(message.guild.id) if message.guild else "", actor_id=str(message.author.id),
+                channel_ids=_guild_channel_ids(message), tainted=bool(ctx.get("tainted")), owner=_is_owner(message),
             )
         elif name == "fetch_url":
             result = await irina_tools.fetch_url(str(args.get("url", "")))
-        elif name == "read_code" and int(ctx.get("read_code_calls", 0)) >= READ_CODE_PER_MESSAGE:
-            ctx["force_answer"] = True
-            result = {"error": f"この返事で read_code を使えるのは {READ_CODE_PER_MESSAGE} 回まで。ここまでで分かったことで答えて"}
+            ctx["tainted"] = True   # 外の文を読んだ: このターンは Discord への書き込みをリアクションだけにする
+        elif name == "irina_status":
+            result = await status_facts(message)
         elif name == "read_code":
-            ctx["read_code_calls"] = int(ctx.get("read_code_calls", 0)) + 1
             result = await irina_code.run(
                 str(args.get("action", "")), path=args.get("path"), pattern=args.get("pattern"),
                 start_line=args.get("start_line"), end_line=args.get("end_line"), sha=args.get("sha"),
@@ -485,6 +612,44 @@ async def _execute_tool(tc, message: discord.Message, ctx: Optional[Dict[str, An
                 _count_images(guild_id, 1)
                 result = {"ok": True, "attached": True, "model": gen["model"], "mime": gen["mime"], "transparent": gen["transparent_method"],
                           "note": "画像は返信に自動で添付される。本文では一言添えるだけでよい"}
+        elif name == "delegate":
+            task_text = str(args.get("task", "")).strip()
+            brain = str(args.get("brain") or "auto")
+            if not task_text:
+                result = {"error": "task が空"}
+            elif args.get("background"):
+                if not ctx.get("allow_background", True):
+                    result = {"error": "いまは裏仕事の報告中なので新しい裏仕事は始めない。ここまでの結果で答えて"}
+                else:
+                    result = irina_tasks.start_delegate(message, task_text, brain)
+            else:
+                res = await irina_workers.run(task_text, irina_tasks.worker_ctx(message), brain=brain, depth="quick")
+                ctx["cost"] = float(ctx.get("cost", 0.0)) + float(res.get("cost_usd") or 0.0)
+                ctx["tainted"] = True   # 裏方は Web やチャンネルを読んでいる
+                result = {"results": [
+                    {k: v for k, v in r.items() if k in ("brain", "model", "ok", "answer", "sources", "refused", "error", "seconds")}
+                    for r in res.get("results") or []
+                ]}
+        elif name == "watch":
+            action = str(args.get("action") or "")
+            gid = str(message.guild.id)
+            if action == "set":
+                result = irina_watch.set_watch(
+                    message, str(args.get("kind") or ""), min_people=args.get("min_people"), channel_id=args.get("channel_id"),
+                    user_id=args.get("user_id"), at=args.get("at"), note=args.get("note"), hours=args.get("hours"),
+                    in_minutes=args.get("in_minutes"))
+            elif action == "list":
+                result = {"watches": irina_watch.list_watches(gid, str(message.author.id))}
+            elif action == "cancel":
+                result = irina_watch.cancel(gid, int(args.get("watch_id") or 0), str(message.author.id),
+                                            is_admin=bool(getattr(message.author, "guild_permissions", None) and message.author.guild_permissions.administrator))
+            else:
+                result = {"error": "action は set / list / cancel"}
+        elif name == "generate_video":
+            if not ctx.get("allow_background", True):
+                result = {"error": "いまは裏仕事の報告中なので動画は作らない"}
+            else:
+                result = irina_video.start(message, args, ctx.get("image_data_urls") or [])
         elif name == "remember":
             note = str(args.get("note", "")).strip()[:300]
             if not note:
@@ -523,6 +688,211 @@ def _line(message: discord.Message, *, with_time: bool = True, with_id: bool = T
     prefix = f"[{message.created_at.astimezone(JST):%m/%d %H:%M}] " if with_time else ""
     who = _display_name(message.author) + (f" (user_id={message.author.id})" if with_id else "")
     return f"{prefix}{who}: {body}"
+
+
+def _live_state(message: discord.Message) -> str:
+    """いまの様子（VC にいる人・プレイ中のゲーム・再生中の曲）を 1 行で。discord.py のキャッシュから作るので API は叩かない。
+    「自分のプレイ中を出す」をオフにしている人のゲームは出さない"""
+    guild = message.guild
+    if guild is None:
+        return ""
+    try:
+        hidden = game_shelf.hidden_users()
+    except Exception:
+        hidden = set()
+    parts: List[str] = []
+    afk = getattr(guild, "afk_channel", None)
+    for ch in list(guild.voice_channels) + list(guild.stage_channels):
+        if afk is not None and ch.id == afk.id:
+            continue
+        humans = [m for m in ch.members if not m.bot]
+        if not humans:
+            continue
+        games: Dict[str, int] = {}
+        for m in humans:
+            if str(m.id) in hidden:
+                continue
+            for a in m.activities or ():
+                if getattr(a, "type", None) == discord.ActivityType.playing and getattr(a, "name", None):
+                    games[a.name] = games.get(a.name, 0) + 1
+                    break
+        g = "、".join(f"{k} {v}人" for k, v in sorted(games.items(), key=lambda x: -x[1])[:3])
+        names = "・".join(_display_name(m) for m in humans[:8])
+        parts.append(f"VC『{ch.name}』に {len(humans)} 人（{names}）" + (f" で {g}" if g else ""))
+    if not parts:
+        parts.append("VC には誰もいない")
+    playing = now_playing_status._playing.get(guild.id)
+    if playing:
+        parts.append(f"音楽: 『{playing[0]}』{(' / ' + playing[1]) if playing[1] else ''} を再生中")
+    elif guild.voice_client is not None:
+        parts.append("音楽: あなたは VC にいるが何も流れていない")
+    return f"（いまの様子 {datetime.now(JST):%H:%M}: " + " ／ ".join(parts) + "）"
+
+
+_PROCESS_STARTED = datetime.now(JST)
+_player_lookup = None          # bot.py が music_players.get を渡す（循環 import を避ける）
+_last_llm_error: Dict[str, Any] = {}   # 最後の Grok の失敗 {"at", "kind"}
+
+
+def register_player_lookup(fn) -> None:
+    global _player_lookup
+    _player_lookup = fn
+
+
+def _guild_channel_ids(message: discord.Message) -> Set[str]:
+    g = message.guild
+    if g is None:
+        return set()
+    return {str(c.id) for c in g.channels} | {str(t.id) for t in g.threads}
+
+
+def _is_owner(message: discord.Message) -> bool:
+    from .app_auth import admin_ids
+    return str(message.author.id) in admin_ids()
+
+
+def _git_head() -> str:
+    try:
+        import subprocess
+        here = os.path.dirname(os.path.abspath(__file__))
+        out = subprocess.run(["git", "-C", here, "log", "-1", "--format=%h %cd", "--date=format:%m/%d %H:%M"],
+                             capture_output=True, text=True, timeout=5)
+        return out.stdout.strip() or "?"
+    except Exception:
+        return "?"
+
+
+_GIT_HEAD = _git_head()
+
+
+def _llm_error_kind(e: Exception) -> str:
+    t = f"{type(e).__name__}: {e}"
+    if "credits" in t or "spending limit" in t or "PERMISSION_DENIED" in t:
+        return "xAI のクレジット切れか月の上限"
+    if "Zero Data Retention" in t:
+        return "xAI のデータ保持の設定（ZDR）"
+    if "Timeout" in t or "DEADLINE" in t:
+        return "xAI の応答が遅すぎて時間切れ"
+    if "UNAVAILABLE" in t or "503" in t or "502" in t:
+        return "xAI 側の障害"
+    return type(e).__name__
+
+
+async def status_facts(message: discord.Message) -> Dict[str, Any]:
+    """「動く？」に答えるための事実だけ（決まった項目。推測しない）"""
+    guild = message.guild
+    out: Dict[str, Any] = {}
+    vc = guild.voice_client if guild else None
+    out["voice"] = ({"connected": True, "channel": getattr(vc.channel, "name", "?"), "latency_ms": round((vc.latency or 0) * 1000)}
+                    if vc is not None and vc.is_connected() else {"connected": False})
+    player = _player_lookup(str(guild.id)) if (_player_lookup and guild) else None
+    if player is not None:
+        cur = getattr(player, "current", None)
+        out["player"] = {
+            "playing": bool(vc and vc.is_playing()), "paused": bool(vc and vc.is_paused()),
+            "loading": bool(getattr(player, "is_preparing", False)),
+            "current": getattr(cur, "title", None), "queue": len(getattr(player, "queue", []) or []),
+        }
+    else:
+        out["player"] = None
+    up = datetime.now(JST) - _PROCESS_STARTED
+    try:
+        gateway_ms = round((message._state._get_client().latency or 0) * 1000)
+    except Exception:
+        gateway_ms = None
+    out["process"] = {"started": f"{_PROCESS_STARTED:%m/%d %H:%M}", "uptime_hours": round(up.total_seconds() / 3600, 1),
+                      "commit": _GIT_HEAD, "gateway_latency_ms": gateway_ms}
+    try:
+        import aiohttp as _aio
+        async with _aio.ClientSession(timeout=_aio.ClientTimeout(total=3)) as s:
+            async with s.get((os.getenv("IRINA_API_BASE") or "http://127.0.0.1:8080").rstrip("/") + "/") as r:
+                j = await r.json(content_type=None)
+                out["web_api"] = {"ok": r.status == 200, "voice_seen_by_web": j.get("voice")}
+    except Exception as e:
+        out["web_api"] = {"ok": False, "error": type(e).__name__}
+    out["grok_last_error"] = (f"{_last_llm_error['at']:%m/%d %H:%M} {_last_llm_error['kind']}" if _last_llm_error else None)
+    try:
+        out["month_usd"] = {v: round(llm_budget.month_to_date(v), 2) for v in ("xai-chat", "anthropic", "openai")}
+        out["budget_ok"] = {v: llm_budget.allowed(v) for v in ("anthropic", "openai")}
+    except Exception:
+        pass
+    try:
+        bad = [t for t in irina_tasks.recent(str(guild.id), 10) if t["status"] in ("failed", "interrupted")]
+        out["recent_task_failures"] = len(bad)
+    except Exception:
+        pass
+    return out
+
+
+async def _reply_context(message: discord.Message) -> str:
+    """返信先の発言の中身（「これ流して」「これ何人用？」のこれ）。返信でなければ空"""
+    ref = message.reference
+    if not ref or not ref.message_id:
+        return ""
+    m = ref.resolved if isinstance(ref.resolved, discord.Message) else None
+    if m is None:
+        try:
+            m = await message.channel.fetch_message(ref.message_id)
+        except Exception:
+            return ""
+    body = (m.content or "").strip()
+    extras: List[str] = [a.filename for a in m.attachments]
+    for e in m.embeds[:3]:
+        bit = " ".join(x for x in (e.title or "", e.url or "") if x)
+        if bit:
+            extras.append("埋め込み: " + bit)
+    who = "イリーナ" if message.guild and m.author.id == message.guild.me.id else _display_name(m.author)
+    return (f"（返信先: [{m.created_at.astimezone(JST):%m/%d %H:%M}] {who} (user_id={m.author.id}): {body[:600]}"
+            + (" [" + " / ".join(extras)[:300] + "]" if extras else "") + "）")
+
+
+async def _recent_snippet(message: discord.Message, n: int = 6) -> str:
+    """仕分け係に渡す直前の流れ（短く）"""
+    try:
+        lines = []
+        async for m in message.channel.history(limit=n, before=message):
+            if (m.content or "").strip():
+                who = "イリーナ" if message.guild and m.author.id == message.guild.me.id else _display_name(m.author)
+                lines.append(f"{who}: {m.content.strip()[:150]}")
+        return "\n".join(reversed(lines))
+    except Exception:
+        return ""
+
+
+async def _prefetch(message: discord.Message, ctx: Dict[str, Any]) -> str:
+    """仕分け係（irina_router）が research と言えば裏方に先に調べさせ、deep なら裏仕事を始める。Grok に添える文を返す"""
+    body = (message.content or "").strip()
+    if not irina_router.enabled() or len(body) < irina_router.SHORT_CHARS:
+        return ""
+    decision = await irina_router.route(body, await _recent_snippet(message), requester=_display_name(message.author))
+    ctx["route"] = (decision or {}).get("route") or "chat"
+    if not decision or decision["route"] == "chat":
+        return ""
+    task_text = str(decision["task"]).strip()
+    brain = str(decision.get("brain") or "auto")
+    ctx.setdefault("tool_calls", {})["delegate"] = 1   # 下調べも delegate の 1 回に数える
+    if decision["route"] == "deep":
+        started = irina_tasks.start_delegate(message, task_text, brain)
+        if started.get("ok"):
+            return (f"（仕分け係の判断: 大きな仕事なので、裏方がもう裏で始めた（#{started['task_id']}、依頼文: {task_text}）。"
+                    "終わったらこの発言への返信として結果があなたに渡される。いまは一言だけ返せばいい）")
+        return f"（仕分け係は裏仕事にしようとしたが始められなかった: {started.get('error')}。その場でできる範囲で答えて）"
+    res = await irina_workers.run(task_text, irina_tasks.worker_ctx(message), brain=brain, depth="quick")
+    ctx["cost"] = float(ctx.get("cost", 0.0)) + float(res.get("cost_usd") or 0.0)
+    parts = []
+    for r in res.get("results") or []:
+        head = f"{r.get('brain')}/{r.get('model', '')}・{r.get('seconds', '?')} 秒"
+        if r.get("ok"):
+            srcs = r.get("sources") or []
+            parts.append(f"【{head}】\n{str(r.get('answer'))[:5000]}"
+                         + (f"\n出典: {' '.join(srcs[:5])}" if srcs and "出典" not in str(r.get("answer")) else ""))
+        elif r.get("refused"):
+            parts.append(f"【{head}】断られた（内容のせい）")
+        else:
+            parts.append(f"【{head}】失敗: {r.get('error')}")
+    return ("（裏方の下調べ（仕分け係が必要と判断して、この発言について先に調べた。依頼文: " + task_text + "）\n"
+            + "\n\n".join(parts)
+            + "\n（これを使って答えて。足りなければ delegate で追加で聞ける。下調べが的外れなら無視していい）")
 
 
 def _ext(name: str) -> str:
@@ -673,13 +1043,16 @@ def _image_files(outputs, guild_id: str) -> List[discord.File]:
 class _Renderer:
     """Discord 側の返信を管理する。ストリーミング中は 1 通を編集して育て、最後に確定させる"""
 
-    def __init__(self, message: discord.Message):
+    def __init__(self, message: discord.Message, ping_author: bool = False):
         self.message = message
+        self.ping_author = ping_author
         self.reply: Optional[discord.Message] = None
         self.buffer = ""
         self._last_edit = 0.0
         self._last_len = 0
         self._no_mentions = discord.AllowedMentions.none()
+        # 見張りの知らせ: 頼んだ本人（＝元の発言の主）だけに通知を飛ばす。返信の最初の送信でだけ効く
+        self._reply_mentions = discord.AllowedMentions(everyone=False, users=False, roles=False, replied_user=True) if ping_author else self._no_mentions
 
     async def set(self, full: str) -> None:
         """SDK 側で積み上げられた本文（Response.content）で置き換える。
@@ -694,7 +1067,7 @@ class _Renderer:
         try:
             if self.reply is None:
                 if len(visible) >= STREAM_FIRST_SEND_CHARS:
-                    self.reply = await self.message.reply(self._cursor(visible), mention_author=False, allowed_mentions=self._no_mentions)
+                    self.reply = await self.message.reply(self._cursor(visible), mention_author=self.ping_author, allowed_mentions=self._reply_mentions)
                     self._last_edit = now
                     self._last_len = len(visible)
             elif now - self._last_edit >= STREAM_EDIT_INTERVAL_SEC and len(visible) != self._last_len:
@@ -727,13 +1100,22 @@ class _Renderer:
         rest = chunks[1:]
         try:
             if self.reply is None:
-                self.reply = await self.message.reply(first or "（画像）", mention_author=False, allowed_mentions=self._no_mentions, files=files[:10])
+                self.reply = await self.message.reply(first or "（画像）", mention_author=self.ping_author, allowed_mentions=self._reply_mentions, files=files[:10])
                 files = []
+            elif files:
+                # ストリーミングで先に送った返信: 編集でファイルも足す（attachments に File を渡すとアップロードされる）
+                try:
+                    await self.reply.edit(content=first or "（画像）", allowed_mentions=self._no_mentions,
+                                          attachments=list(self.reply.attachments) + files[:10])
+                    files = []
+                except Exception as e:
+                    print(f"[irina-chat] 返信の編集で添付できなかった（続きのメッセージで送る）: {type(e).__name__}: {e}")
+                    await self.reply.edit(content=first or "（画像）", allowed_mentions=self._no_mentions)
             else:
                 await self.reply.edit(content=first or "（画像）", allowed_mentions=self._no_mentions)
             for chunk in rest:
                 await self.message.channel.send(chunk, allowed_mentions=self._no_mentions)
-            if files:  # 既に送った返信には後から添付できないので、続きのメッセージとして送る
+            if files:
                 await self.message.channel.send(files=files[:10], allowed_mentions=self._no_mentions)
         except Exception as e:
             print(f"[irina-chat] 送信に失敗: {type(e).__name__}: {e}")
@@ -758,7 +1140,8 @@ async def _one_turn(chat, renderer: _Renderer):
     return final
 
 
-CLIENT_TOOL_NAMES = {"http_request", "fetch_url", "read_code", "remember", "forget", "generate_image", "refresh_x_trends"}
+CLIENT_TOOL_NAMES = {"http_request", "fetch_url", "read_code", "remember", "forget", "generate_image", "refresh_x_trends",
+                     "delegate", "generate_video", "watch", "irina_status"}
 
 
 def _tool_call_kinds(response) -> list:
@@ -808,6 +1191,8 @@ async def _run_tool_loop(chat, message: discord.Message, renderer: _Renderer, ct
         response = await asyncio.wait_for(_one_turn(chat, renderer), timeout=LLM_TIMEOUT_SEC)
         cost += float(getattr(response, "cost_usd", 0.0) or 0.0)
         images.extend(list(getattr(response, "image_outputs", None) or []))
+        if any("search" in k for k in _tool_call_kinds(response)):
+            ctx["tainted"] = True   # Grok 自身が Web / X を読んだ
         calls = _client_tool_calls(response)
         if DEBUG:
             print(f"[irina-chat] round {rnd + 1}: content={len(response.content or '')} calls={[tc.function.name for tc in calls]} "
@@ -823,7 +1208,7 @@ async def _run_tool_loop(chat, message: discord.Message, renderer: _Renderer, ct
             print(f"[irina-chat] この返事の費用が ${cost:.3f} に達したのでツールを止めて締めさせる")
             break
         if ctx.pop("force_answer", False):
-            _force_answer(chat)  # read_code の回数を使い切った: 次はツール無しで答えさせる
+            _force_answer(chat)  # ツールの回数を使い切った: 次はツール無しで答えさせる
     # 往復が多すぎた・費用の上限: 最後にツール無しで締めさせる（tool_choice=none にしないと、ここでもツールを呼んで本文が空になる）
     chat.append(user("（ツールはここまで。ここまでで分かったことだけで返事をして）"))
     _force_answer(chat)
@@ -855,8 +1240,12 @@ async def _compact(channel_id: str, guild_id: str, last_response_id: str, old_su
     print(f"[irina-chat] compacted channel {channel_id}: summary {len(summary or '')} chars, cost=${float(getattr(response, 'cost_usd', 0) or 0):.4f}")
 
 
-async def _ask(message: discord.Message, renderer: _Renderer, *, force_new_chain: bool = False) -> None:
-    """Grok に問い合わせ、renderer 経由で Discord に返す（失敗は例外）"""
+async def _ask(message: discord.Message, renderer: _Renderer, *, force_new_chain: bool = False,
+               synthetic: Optional[str] = None, extra_files: Optional[List[discord.File]] = None,
+               turn_kind: Optional[str] = None) -> None:
+    """Grok に問い合わせ、renderer 経由で Discord に返す（失敗は例外）。
+    synthetic を渡すと、message の本文の代わりにその文（裏仕事の結果の報告など）を Grok に渡す。返信先は message のまま"""
+    t0 = time.monotonic()
     client = _get_client()
     channel_id = str(message.channel.id)
     guild_id = str(message.guild.id)
@@ -886,11 +1275,30 @@ async def _ask(message: discord.Message, renderer: _Renderer, *, force_new_chain
         gap = await _recent_context(message.channel, message.guild.me.id, message.id, after_id=int(session["last_message_id"]))
         if gap:
             messages.append(user("（参考: 前回の返事のあとにこのチャンネルであった発言。返事はこの後の発言に対してする）\n" + gap))
-    attach_parts, notes, image_data_urls = await _attachment_parts(message)
-    ctx: Dict[str, Any] = {"image_data_urls": image_data_urls, "files": [], "cost": 0.0}
-    line = _line(message)
-    if notes:
-        line += "\n" + "\n".join(f"（{n}）" for n in notes)
+    if synthetic is None:
+        attach_parts, notes, image_data_urls = await _attachment_parts(message)
+        line = _line(message)
+        if notes:
+            line += "\n" + "\n".join(f"（{n}）" for n in notes)
+        reply_ctx = await _reply_context(message)
+        if reply_ctx:
+            line += "\n" + reply_ctx
+    else:
+        attach_parts, image_data_urls = [], []
+        line = synthetic
+    ctx: Dict[str, Any] = {"image_data_urls": image_data_urls, "files": list(extra_files or []), "cost": 0.0,
+                           "allow_background": synthetic is None,
+                           # 外の文（添付・裏方の結果）を読んだターンは Discord への書き込みをリアクションだけにする
+                           "tainted": synthetic is not None or any(not getattr(a, "content_type", "") or not a.content_type.startswith("image/")
+                                                                   for a in message.attachments)}
+    live = _live_state(message)
+    if live:
+        line = live + "\n" + line
+    if synthetic is None:
+        prep = await _prefetch(message, ctx)
+        if prep:
+            line += "\n" + prep
+            ctx["tainted"] = True
     messages.append(user(text(line), *attach_parts))
 
     chat = client.chat.create(
@@ -916,7 +1324,8 @@ async def _ask(message: discord.Message, renderer: _Renderer, *, force_new_chain
                 print(f"[irina-chat] チェーン継続に失敗（{type(e).__name__}: {str(e)[:120]}）→ 新しいチェーンで再試行")
             await asyncio.to_thread(db.save_chat_session, channel_id, guild_id, None, 0, summary, persona_key)
             renderer.reset()
-            return await _ask(message, renderer, force_new_chain=True)
+            return await _ask(message, renderer, force_new_chain=True, synthetic=synthetic, extra_files=extra_files,
+                              turn_kind=turn_kind)
         raise
 
     # 出典 URL は自動では添えない（ユーザー指定）。renderer.buffer は使わない（前の往復の書きかけが残っていることがある）
@@ -928,25 +1337,84 @@ async def _ask(message: discord.Message, renderer: _Renderer, *, force_new_chain
 
     turn_count += 1
     await asyncio.to_thread(db.save_chat_session, channel_id, guild_id, response.id if _chain_available() else None, turn_count,
-                            summary, persona_key, str(message.id))
+                            summary, persona_key,
+                            str(message.id) if synthetic is None else (session.get("last_message_id") or str(message.id)))
 
     usage = getattr(response, "usage", None)
     prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
     today_cost = _add_cost(cost)
+    llm_budget.log("xai-chat", XAI_MODEL, "irina_chat" if synthetic is None else "irina_deliver", cost)
     print(
         f"[irina-chat] {channel_id} turn={turn_count} tokens={getattr(usage, 'total_tokens', '?')} prompt={prompt_tokens}"
         f" reasoning={getattr(usage, 'reasoning_tokens', 0)} cached={getattr(usage, 'cached_prompt_text_tokens', 0)}"
-        f" tools={tools_used} images={len(files)} search={'yes' if getattr(response, 'server_side_tool_usage', None) else 'no'}"
+        f" tools={tools_used} files={len(files)} search={'yes' if getattr(response, 'server_side_tool_usage', None) else 'no'}"
         f" cost=${cost:.4f} (today ${today_cost:.3f}) effort={XAI_REASONING_EFFORT} tier={XAI_SERVICE_TIER}"
     )
 
     await renderer.finalize(content, files)
+    await asyncio.to_thread(
+        irina_ops.log_turn, guild_id=guild_id, channel_id=channel_id,
+        kind=turn_kind or ("chat" if synthetic is None else "deliver"), route=ctx.get("route"),
+        requester_id=str(message.author.id), is_owner=_is_owner(message), seconds=time.monotonic() - t0,
+        cost_usd=cost, tools=ctx.get("tool_calls"), ok=True)
 
     if _chain_available() and (turn_count >= COMPACT_TURNS or prompt_tokens >= COMPACT_PROMPT_TOKENS):
         try:
             await _compact(channel_id, guild_id, response.id, summary, persona_key)
         except Exception as e:
             print(f"[irina-chat] 圧縮に失敗（次回また試す）: {type(e).__name__}: {e}")
+
+
+async def deliver(message: discord.Message, note: str, files: List[discord.File], ping_author: bool = False,
+                  turn_kind: str = "deliver") -> bool:
+    """裏仕事（irina_tasks）が終わったときに呼ばれる。同じチャンネルの会話の続きとして Grok に結果を渡し、
+    元の発言に返信する（メンション通知は飛ばさない）。チャンネルのロックを取るので、会話の途中には割り込まない"""
+    if not is_enabled():
+        return False
+    async with _lock(message.channel.id):
+        renderer = _Renderer(message, ping_author=ping_author)
+        try:
+            await _ask(message, renderer, synthetic=note, extra_files=files, turn_kind=turn_kind)
+            return renderer.reply is not None
+        except Exception as e:
+            print(f"[irina-chat] 裏仕事の報告に失敗: {type(e).__name__}: {e}")
+            _last_llm_error.update(at=datetime.now(JST), kind=_llm_error_kind(e))
+            if files:
+                try:
+                    await message.reply("（結果のファイルだけ置いとく）", files=files[:10], mention_author=False,
+                                        allowed_mentions=discord.AllowedMentions.none())
+                    return True
+                except Exception:
+                    pass
+            return False
+
+
+irina_tasks.register_deliver(deliver)
+
+
+async def _watch_notify(message: discord.Message, note: str, user_id: int) -> bool:
+    # 見張りは頼んだ発言への返信として届けるので、元の発言の主＝頼んだ本人にだけ通知が飛ぶ。届かなければ False（irina_watch が定型文で送る）
+    return await deliver(message, note, [], ping_author=(message.author.id == user_id), turn_kind="watch")
+
+
+irina_watch.register_notify(_watch_notify)
+irina_video.configure(_get_client)
+
+
+async def _fallback_status_line(message: discord.Message, e: Exception) -> str:
+    """Grok が答えられないときの定型の 1 行（Grok を通さない事実だけ）"""
+    parts = [f"（会話の頭がいま止まってる: {_llm_error_kind(e)}"]
+    try:
+        facts = await status_facts(message)
+        v = facts.get("voice") or {}
+        p = facts.get("player") or {}
+        if v.get("connected"):
+            parts.append(f"VC『{v.get('channel')}』には居る" + ("・音楽は流れてる" if p.get("playing") else ""))
+        if not (facts.get("web_api") or {}).get("ok"):
+            parts.append("アプリの API も応答なし")
+    except Exception:
+        pass
+    return "・".join(parts) + "。音楽の操作はアプリからできる）"
 
 
 async def _is_addressed(message: discord.Message) -> bool:
@@ -994,6 +1462,11 @@ async def handle_message(message: discord.Message) -> None:
                 await _ask(message, renderer)
         except Exception as e:
             print(f"[irina-chat] 応答生成に失敗: {type(e).__name__}: {e}")
+            _last_llm_error.update(at=datetime.now(JST), kind=_llm_error_kind(e))
+            await asyncio.to_thread(
+                irina_ops.log_turn, guild_id=str(message.guild.id), channel_id=str(channel_id), kind="chat", route=None,
+                requester_id=str(message.author.id), is_owner=_is_owner(message), seconds=0.0, cost_usd=0.0, tools=None,
+                ok=False, error_kind=_llm_error_kind(e))
             now = time.monotonic()
             if renderer.reply is not None:
                 try:
@@ -1003,6 +1476,7 @@ async def handle_message(message: discord.Message) -> None:
             elif now - _last_error_notice.get(channel_id, 0) > ERROR_NOTICE_COOLDOWN_SEC:
                 _last_error_notice[channel_id] = now
                 try:
-                    await message.reply("ごめん、今ちょっと調子が悪いみたい…少ししてからもう一度話しかけて", mention_author=False)
+                    await message.reply(await _fallback_status_line(message, e), mention_author=False,
+                                        allowed_mentions=discord.AllowedMentions.none())
                 except Exception:
                     pass

@@ -1,8 +1,11 @@
-"""LLM の月の上限（ゲーム置き場・界隈の自動処理だけ。イリーナの会話は対象外）。
+"""LLM の月の上限と費用の記録。
 
 オーナー指定（2026-10-11）: Claude は月 $100 まで。X の観測（Grok）は月 $20 を既定にする。
-超えたら、その月は振り分け・選定・プロフィール・X 観測を止め、1 日 1 回だけログに出す。
-IRINA_CLAUDE_MONTHLY_USD / IRINA_GROK_MONTHLY_USD で変えられる。費用は scene_llm_cost に 1 回ずつ残る。
+オーナー指定（2026-11-13）: イリーナの裏方（委任）にも Claude と OpenAI を月 $100 ずつ使ってよい。
+  Claude は既存の自動処理と同じ枠（合計 $100）、OpenAI は別枠 $100。
+超えたら、その月はその vendor の自動処理・委任を止め、1 日 1 回だけログに出す。
+IRINA_CLAUDE_MONTHLY_USD / IRINA_GROK_MONTHLY_USD / IRINA_OPENAI_MONTHLY_USD で変えられる。費用は scene_llm_cost に 1 回ずつ残る。
+イリーナの会話（Grok）の費用は vendor="xai-chat" で記録だけする（上限は掛けない。X 観測の $20 枠と混ぜない）。
 """
 import os
 from datetime import datetime, timedelta, timezone
@@ -15,6 +18,7 @@ _warned: Dict[str, str] = {}
 
 # $/100 万トークン（入力, 出力）。2026-10-11 時点の公式の値。web 検索は 1 回 $0.01
 PRICES: Dict[str, tuple] = {
+    "claude-fable-5-2": (8.0, 40.0),
     "claude-fable-5-1": (10.0, 50.0),
     "claude-opus-5-5": (4.0, 20.0),
     "claude-sonnet-5-5": (2.0, 10.0),
@@ -22,7 +26,26 @@ PRICES: Dict[str, tuple] = {
 }
 SEARCH_USD = 0.01
 # キャッシュの読み出しは入力の何倍か（書き込みは 5 分の TTL で 1.25 倍）
-CACHE_READ = {"claude-fable-5-1": 0.025, "claude-opus-5-5": 0.05}
+CACHE_READ = {"claude-fable-5-2": 0.025, "claude-fable-5-1": 0.025, "claude-opus-5-5": 0.05}
+
+# OpenAI: $/100 万トークン（入力, キャッシュ済み入力, 出力）。2026-11 の pricing ページ。web_search は 1 回 $0.01
+OPENAI_PRICES: Dict[str, tuple] = {
+    "gpt-6-astra": (10.0, 1.0, 50.0),
+    "gpt-6.1-sol": (2.0, 0.10, 10.0),
+    "gpt-6-sol": (2.0, 0.20, 10.0),
+    "gpt-6.1-terra": (1.0, 0.05, 5.0),
+    "gpt-6-luna": (0.10, 0.01, 0.50),
+}
+OPENAI_SEARCH_USD = 0.01
+
+
+def openai_cost(model: str, usage, searches: int = 0) -> float:
+    """OpenAI Responses API の usage から費用"""
+    pin, pcached, pout = OPENAI_PRICES.get(model, (2.0, 0.2, 10.0))
+    inp = getattr(usage, "input_tokens", 0) or 0
+    cached = getattr(getattr(usage, "input_tokens_details", None), "cached_tokens", 0) or 0
+    out = getattr(usage, "output_tokens", 0) or 0
+    return (inp - cached) / 1e6 * pin + cached / 1e6 * pcached + out / 1e6 * pout + searches * OPENAI_SEARCH_USD
 
 
 def cost(model: str, usage) -> float:
@@ -43,6 +66,8 @@ def _cap(vendor: str) -> float:
         return float(os.getenv("IRINA_CLAUDE_MONTHLY_USD") or 100)
     if vendor == "xai":
         return float(os.getenv("IRINA_GROK_MONTHLY_USD") or 20)
+    if vendor == "openai":
+        return float(os.getenv("IRINA_OPENAI_MONTHLY_USD") or 100)
     return float("inf")
 
 
@@ -64,6 +89,36 @@ def month_to_date(vendor: str) -> float:
     with db._connect() as c:
         r = c.execute("SELECT COALESCE(SUM(usd), 0) FROM scene_llm_cost WHERE vendor = ? AND at >= ?", (vendor, _month_start())).fetchone()
     return float(r[0] or 0)
+
+
+def agent_month_to_date(vendor: str) -> float:
+    """イリーナの裏方（purpose が irina_ で始まるもの）だけの今月の費用"""
+    with db._connect() as c:
+        r = c.execute("SELECT COALESCE(SUM(usd), 0) FROM scene_llm_cost WHERE vendor = ? AND at >= ? AND purpose LIKE 'irina_%'",
+                      (vendor, _month_start())).fetchone()
+    return float(r[0] or 0)
+
+
+def agent_allowed(vendor: str) -> bool:
+    """裏方（仕分け・下調べ・裏仕事）が使ってよいか。vendor 全体の上限に加えて、裏方だけの月の上限
+    （Claude は既存の選曲・界隈・ゲームと $100 を共用なので、裏方は既定 $50 まで。`IRINA_AGENT_CLAUDE_MONTHLY_USD`）"""
+    if not allowed(vendor):
+        return False
+    cap = {"anthropic": float(os.getenv("IRINA_AGENT_CLAUDE_MONTHLY_USD") or 50),
+           "openai": float(os.getenv("IRINA_AGENT_OPENAI_MONTHLY_USD") or 100)}.get(vendor)
+    if cap is None:
+        return True
+    try:
+        spent = agent_month_to_date(vendor)
+    except Exception:
+        return True
+    if spent < cap:
+        return True
+    today = datetime.now(JST).strftime("%Y-%m-%d")
+    if _warned.get("agent:" + vendor) != today:
+        _warned["agent:" + vendor] = today
+        print(f"[llm-budget] イリーナの裏方の {vendor} が今月 ${spent:.2f} で上限 ${cap:.0f} に達したので止めています")
+    return False
 
 
 def allowed(vendor: str) -> bool:

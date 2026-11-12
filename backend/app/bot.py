@@ -17,7 +17,7 @@ from google import genai
 from google.genai import types
 # xAI SDK (Grok 4.1 Agent Tools API)
 from .services import irina_chat, shared_links, now_playing_status, push_events, game_shelf
-from .services import irina_discord, irina_commands
+from .services import irina_discord, irina_commands, irina_tasks, irina_watch
 from .services import music_player as _music_player_module
 from PIL import Image
 from io import BytesIO
@@ -608,6 +608,9 @@ async def on_ready():
     # ゲーム置き場: 今の VC とプレイ中を取り込み（Steam 名の照合で on_ready を待たせないよう別タスク）、
     # 定期更新（価格・無料配布・同時接続数）を 1 回だけ起動
     client.loop.create_task(game_shelf.seed(client))
+    client.loop.create_task(irina_tasks.recover(client))   # 再起動で止まった裏仕事を「中断」に
+    irina_watch.start(client)   # 「揃ったら教えて」の時刻チェック（VC の変化は on_voice_state_update から）
+    irina_chat.register_player_lookup(music_players.get)   # 「動く？」に答える事実（irina_status）用
     # bot のステータス・VC ステータス・#ゲーム置き場 へのリアクション・チャンネルトピック（15 秒ごと）
     irina_discord.start()
     global _game_task
@@ -699,6 +702,7 @@ async def on_voice_state_update(member: discord.Member, before: discord.VoiceSta
     # ゲーム置き場の「いま」と「揃ったら教えて」（VC の人数）
     if not member.bot:
         asyncio.create_task(game_shelf.on_voice_change(guild))
+        asyncio.create_task(irina_watch.on_voice_change(guild))
 
     # ボット自身の状態変化を処理（チャンネル移動・切断への対応）
     if member.id == client.user.id:

@@ -5,9 +5,13 @@ Grok に「用途別のツール」を並べるのではなく、1 つの `http_
   - service="discord" … Discord REST API v10（bot トークンで実行）
 を叩けるようにする。
 
-安全弁（8 人の身内サーバー前提で最小限）:
-  - Discord の破壊的操作（サーバー/チャンネル削除、BAN/キック、ロール・権限変更、Webhook、アプリ設定）は
-    既定で拒否。`IRINA_TOOL_ALLOW_DANGEROUS=1` で解除
+安全弁（2026-11-13 に拒否リストから許可リストへ。bot はドデカで管理者権限を持つため）:
+  - Discord: このサーバーの中（/guilds/{このサーバー}…・このサーバーのチャンネル /channels/{id}…・/users/{id}）だけ。
+    書き込みで通すのは、チャンネルへの投稿・リアクション・自分の発言の編集・入力中表示・VC ステータスだけ
+    （ロールの付与・チャンネルの変更・招待・DM・他人の発言の削除などは通さない）。`IRINA_TOOL_ALLOW_DANGEROUS=1` で解除
+  - 外の文（Web ページ・添付・裏方の Web 調べ）を読んだターン（tainted）は、Discord への書き込みはリアクションだけ
+    （返事そのものは元の発言への返信として自動で届く）。ページに仕込まれた指示でサーバーを触らないため
+  - イリーナの API: 書き込みは音楽・VC の操作（add-url / skip / pause / resume / キュー / 音量 / VC の出入り）だけ
   - 書き込み系（GET 以外）はチャンネルごとではなく全体で 1 分 20 回まで
   - 結果本文は 6000 文字で切る（コンテキスト保護）
 """
@@ -17,7 +21,7 @@ import os
 import re
 import time
 from collections import deque
-from typing import Any, Deque, Dict, Optional
+from typing import Any, Deque, Dict, Optional, Set
 from urllib.parse import urlencode
 
 import aiohttp
@@ -65,10 +69,47 @@ def _irina_base() -> str:
     return (os.getenv("IRINA_API_BASE") or "http://127.0.0.1:8080").rstrip("/")
 
 
+_IRINA_WRITE_OK = re.compile(r"^/(add-url|skip|pause|resume|play|remove-from-queue|reorder-queue|set-volume|"
+                             r"join-voice-channel|disconnect-voice-channel)/")
+_DISCORD_GET_DENY = re.compile(r"^/guilds/\d+/(bans|audit-logs|integrations|webhooks|invites)")
+
+
 def _is_dangerous_discord(method: str, path: str) -> bool:
     if os.getenv("IRINA_TOOL_ALLOW_DANGEROUS") == "1":
         return False
     return any(re.match(mp, method) and re.match(pp, path) for mp, pp in _DANGEROUS_DISCORD)
+
+
+def discord_denied(method: str, path: str, guild_id: str, channel_ids: Optional[Set[str]], tainted: bool = False,
+                   owner: bool = True) -> Optional[str]:
+    """Discord への 1 回の操作を許可リストで判定する。通さないときは理由を返す"""
+    if os.getenv("IRINA_TOOL_ALLOW_DANGEROUS") == "1":
+        return None
+    gm = re.match(r"^/guilds/(\d+)(/|$|\?)", path)
+    cm = re.match(r"^/channels/(\d+)(/|$|\?)", path)
+    in_scope = bool((gm and gm.group(1) == str(guild_id)) or (cm and cm.group(1) in (channel_ids or set()))
+                    or re.match(r"^/users/(\d+|@me)$", path))
+    if not in_scope:
+        return "このサーバーの中（/guilds/{このサーバー}… か、このサーバーのチャンネル /channels/{id}…）だけ触れる"
+    if method == "GET":
+        return "それは読まない" if _DISCORD_GET_DENY.match(path) else None
+    if method in ("PUT", "DELETE") and re.match(r"^/channels/\d+/messages/\d+/reactions/[^/]+/@me$", path):
+        return None
+    if tainted:
+        return ("外のページ・添付・裏方の Web 調べを読んだあとの返事では、Discord への書き込みはリアクションだけ"
+                "（返事そのものはこの発言への返信として自動で届く）")
+    if not owner:
+        return ("オーナー以外からの頼みでは、Discord への書き込みはリアクションだけ"
+                "（返事そのものはこの発言への返信として自動で届く）")
+    if method == "POST" and re.match(r"^/channels/\d+/messages$", path):
+        return None
+    if method == "PATCH" and re.match(r"^/channels/\d+/messages/\d+$", path):
+        return None   # 自分の発言の編集（他人の発言は Discord が拒否する）
+    if method == "POST" and re.match(r"^/channels/\d+/typing$", path):
+        return None
+    if method == "PUT" and re.match(r"^/channels/\d+/voice-status$", path):
+        return None
+    return f"{method} {path} はこのツールでは通さない（読み取り・投稿・リアクション・自分の発言の編集だけ）。必要ならオーナーに直接頼んでもらって"
 
 
 def _write_rate_limited() -> bool:
@@ -89,7 +130,8 @@ def _truncate(value: Any) -> Any:
 
 
 async def http_request(service: str, method: str, path: str, query: Optional[Dict[str, Any]] = None,
-                       body: Optional[Any] = None, actor: str = "", guild_id: str = "", actor_id: str = "") -> Dict[str, Any]:
+                       body: Optional[Any] = None, actor: str = "", guild_id: str = "", actor_id: str = "",
+                       channel_ids: Optional[Set[str]] = None, tainted: bool = False, owner: bool = True) -> Dict[str, Any]:
     """1 回の HTTP リクエスト。戻り値は {"status", "ok", "body"} か {"error"}"""
     service = (service or "").strip().lower()
     method = (method or "GET").strip().upper()
@@ -107,6 +149,10 @@ async def http_request(service: str, method: str, path: str, query: Optional[Dic
     if service == "discord":
         if _is_dangerous_discord(method, path):
             return {"error": f"{method} {path} はサーバーを壊しうる操作なので、このツールでは実行しない（オーナーに直接頼んでください）"}
+        reason = discord_denied(method, path.split("?")[0], guild_id, channel_ids, tainted, owner)
+        if reason:
+            print(f"[tool] discord {method} {path} を通さなかった: {reason[:40]}" + (f" (by {actor})" if actor else ""))
+            return {"error": reason}
         token = os.getenv("DISCORD_TOKEN")
         if not token:
             return {"error": "DISCORD_TOKEN が無い"}
@@ -116,6 +162,8 @@ async def http_request(service: str, method: str, path: str, query: Optional[Dic
     else:
         if any(re.match(p, path) for p in _IRINA_DENY_PATHS):
             return {"error": f"{path} はこのツールからは使えない（ファイルアップロード/編集系）"}
+        if method != "GET" and not _IRINA_WRITE_OK.match(path) and os.getenv("IRINA_TOOL_ALLOW_DANGEROUS") != "1":
+            return {"error": f"{method} {path}: イリーナの API で書き込みに使えるのは音楽・VC の操作だけ"}
         url = _irina_base() + path
         # 内部専用のルート（ゲーム置き場の board など）用の合言葉。どのサーバーでの会話かも渡す
         from .app_auth import internal_token
@@ -170,6 +218,17 @@ FETCH_MAX_BYTES = 2_000_000
 FETCH_MAX_CHARS = 8000
 
 
+async def read_capped(resp: aiohttp.ClientResponse, limit: int) -> bytes:
+    """本文を limit バイトまで読む。resp.content.read(n) は「いま届いている分」しか返さず途中で切れるので、塊ごとに読み足す
+    （2026-11-13: 動画が 21KB で切れて壊れていた・fetch_url のページも切れていた）"""
+    buf = bytearray()
+    async for chunk in resp.content.iter_chunked(64 * 1024):
+        buf.extend(chunk)
+        if len(buf) >= limit:
+            break
+    return bytes(buf[:limit])
+
+
 async def fetch_url(url: str) -> Dict[str, Any]:
     """任意の公開 URL を GET して本文テキスト（HTML はタグを落として）を返す。内部ネットワークは拒否"""
     url = (url or "").strip()
@@ -181,7 +240,7 @@ async def fetch_url(url: str) -> Dict[str, Any]:
     headers = {"User-Agent": "Mozilla/5.0 (compatible; IrinaBot/1.0; +https://discord-music-app.vercel.app)", "Accept": "text/html,application/json,text/plain,*/*"}
     try:
         async with _http().get(url, headers=headers, allow_redirects=True) as resp:
-            raw = await resp.content.read(FETCH_MAX_BYTES)
+            raw = await read_capped(resp, FETCH_MAX_BYTES)
             ctype = resp.headers.get("Content-Type", "")
             body = raw.decode(resp.charset or "utf-8", errors="replace")
             if "html" in ctype or body.lstrip()[:15].lower().startswith(("<!doctype html", "<html")):

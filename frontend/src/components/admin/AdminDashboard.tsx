@@ -27,7 +27,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { AdminMember, AdminOverview, AppApiError, appApi, NotifyGateKind, PublicDevice, PushLogEntry } from '@/lib/app-api';
+import { AdminMember, AdminOverview, AppApiError, appApi, IrinaOps, NotifyGateKind, PublicDevice, PushLogEntry } from '@/lib/app-api';
 import { Switch } from '@/components/ui/switch';
 import { describeDevice } from '@/lib/pwa/platform';
 import { NOTICES } from '@/lib/guide/notices';
@@ -409,6 +409,160 @@ function NotifyGateCard() {
   );
 }
 
+const VENDOR_LABEL: Record<string, string> = { 'xai-chat': 'Grok（会話）', anthropic: 'Claude', openai: 'OpenAI' };
+const ROUTE_LABEL: Record<string, string> = { chat: 'そのまま', research: '下調べ', deep: '裏仕事' };
+const TASK_LABEL: Record<string, string> = { delegate: '調べ物', video: '動画' };
+const STATUS_LABEL: Record<string, string> = {
+  done: '済',
+  failed: '失敗',
+  interrupted: '中断',
+  running: '実行中',
+  active: '見張り中',
+  fired: '知らせた',
+  skipped: '知らせず終了',
+  cancelled: '取消',
+  expired: '期限切れ',
+  firing: '送信中',
+};
+
+function Stat({ label, value, unit, note }: { label: string; value: string | number; unit?: string; note?: string }) {
+  return (
+    <div className="rounded-2xl border border-border bg-background p-4">
+      <p className="text-[12px] font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 text-[26px] font-bold leading-none tracking-tight text-foreground">
+        {value}
+        {unit && <span className="ml-1 text-[13px] font-medium text-muted-foreground">{unit}</span>}
+      </p>
+      {note && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+
+/** イリーナの中身（会話・裏方・見張り・費用・異常）。人ごとの一覧は出さず、人数だけ */
+function IrinaOpsCard() {
+  const [ops, setOps] = useState<IrinaOps | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    appApi
+      .adminIrinaOps(14)
+      .then(setOps)
+      .catch(() => setFailed(true));
+  }, []);
+
+  if (failed) return null;
+  if (!ops) {
+    return (
+      <div className="flex justify-center rounded-2xl border border-border bg-background p-6">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  const memberTurns = ops.daily.reduce((a, d) => a + d.member_turns, 0);
+  const turns = ops.daily.reduce((a, d) => a + d.turns, 0);
+  const maxUsd = Math.max(0.01, ...ops.daily.map((d) => d.usd));
+  const entries = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  const join = (items: string[]) => (items.length ? items.join(' · ') : 'まだなし');
+  return (
+    <div className="rounded-2xl border border-border bg-background p-4" data-tour="admin-irina-ops">
+      <h2 className="text-[15px] font-bold text-foreground">イリーナの中身（直近 {ops.days} 日）</h2>
+      <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">
+        会話・裏方（Claude / GPT）・見張り・費用。呼んだ人は人数だけで、誰かは出しません。
+      </p>
+
+      {ops.alerts.length > 0 && (
+        <ul className="mt-3 space-y-1 rounded-xl bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+          {ops.alerts.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="会話" value={turns} unit="回" note={`メンバーから ${memberTurns} 回`} />
+        <Stat
+          label="呼んだメンバー"
+          value={ops.member_callers}
+          unit="人"
+          note={`2 夜以上 ${ops.member_callers_2plus_nights} 人`}
+        />
+        <Stat
+          label="返事までの時間"
+          value={ops.latency.p50 != null ? Math.round(ops.latency.p50) : '—'}
+          unit={ops.latency.p50 != null ? '秒' : undefined}
+          note={ops.latency.p95 != null ? `遅いとき ${Math.round(ops.latency.p95)} 秒` : '記録なし'}
+        />
+        <Stat
+          label="見張りを頼んだメンバー"
+          value={ops.member_watch_requesters}
+          unit="人"
+          note={join(entries(ops.watches).map(([k, v]) => `${STATUS_LABEL[k] ?? k} ${v}`))}
+        />
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div>
+          <h3 className="text-[13px] font-semibold text-foreground">今月の費用</h3>
+          <ul className="mt-1.5 space-y-1 text-[12.5px] text-muted-foreground">
+            {Object.entries(ops.month).map(([v, m]) => (
+              <li key={v} className="flex justify-between gap-3">
+                <span>{VENDOR_LABEL[v] ?? v}</span>
+                <span className="tabular-nums text-foreground">
+                  ${m.usd.toFixed(2)}
+                  {m.cap != null && <span className="text-muted-foreground"> / ${m.cap.toFixed(0)}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <h3 className="mt-3 text-[13px] font-semibold text-foreground">日ごとの費用（会話・裏方）</h3>
+          <div className="mt-1.5 flex h-16 items-end gap-[3px]" role="img" aria-label="日ごとの費用">
+            {ops.daily.map((d) => (
+              <div
+                key={d.day}
+                className="flex flex-1 flex-col items-center justify-end"
+                title={`${d.day} $${d.usd.toFixed(2)} · 会話 ${d.turns}`}
+              >
+                <div
+                  className="w-full rounded-sm bg-primary/70"
+                  style={{ height: `${Math.max(2, (d.usd / maxUsd) * 56)}px` }}
+                />
+              </div>
+            ))}
+          </div>
+          {ops.daily.length > 0 && (
+            <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+              <span>{ops.daily[0].day}</span>
+              <span>{ops.daily[ops.daily.length - 1].day}</span>
+            </div>
+          )}
+        </div>
+        <div className="space-y-3 text-[12.5px] text-muted-foreground">
+          <div>
+            <h3 className="text-[13px] font-semibold text-foreground">仕分け</h3>
+            <p className="mt-1">{join(entries(ops.routes).map(([k, v]) => `${ROUTE_LABEL[k] ?? k} ${v}`))}</p>
+          </div>
+          <div>
+            <h3 className="text-[13px] font-semibold text-foreground">使った道具</h3>
+            <p className="mt-1">{join(entries(ops.tools).slice(0, 8).map(([k, v]) => `${k} ${v}`))}</p>
+          </div>
+          <div>
+            <h3 className="text-[13px] font-semibold text-foreground">裏仕事</h3>
+            <p className="mt-1">
+              {join(
+                entries(ops.tasks).map(([k, v]) => {
+                  const [kind, status] = k.split(':');
+                  return `${TASK_LABEL[kind] ?? kind}${STATUS_LABEL[status] ?? status} ${v}`;
+                }),
+              )}
+              {ops.tasks_usd > 0 && ` · $${ops.tasks_usd.toFixed(2)}`}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function AdminDashboard() {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState<{ status: number; message: string } | null>(null);
@@ -483,6 +637,7 @@ export function AdminDashboard() {
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
             <div className="min-w-0 space-y-4">
               <NotifyGateCard />
+              <IrinaOpsCard />
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <Tile label="メンバー" value={data.summary.members} total={data.summary.members} note="bot を除く" />
                 <Tile label="アプリを使った" value={data.summary.used} total={data.summary.members} />

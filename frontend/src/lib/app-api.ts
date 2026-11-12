@@ -357,6 +357,22 @@ export interface NotifyGateKind {
   on: boolean;
 }
 
+export interface IrinaOps {
+  days: number;
+  daily: { day: string; turns: number; member_turns: number; members: number; errors: number; usd: number }[];
+  routes: Record<string, number>;
+  tools: Record<string, number>;
+  latency: { p50: number | null; p95: number | null; n: number };
+  member_callers: number;
+  member_callers_2plus_nights: number;
+  tasks: Record<string, number>;
+  tasks_usd: number;
+  watches: Record<string, number>;
+  member_watch_requesters: number;
+  month: Record<string, { usd: number; cap: number | null }>;
+  alerts: string[];
+}
+
 export interface AdminOverview {
   guild: { id: string; name: string };
   summary: { members: number; used: number; installed: number; push: number; denied: number };
@@ -383,6 +399,7 @@ export const appApi = {
   pushTest: () => call<PushSendResult>('/me/push-test', { method: 'POST' }),
   adminOverview: () => call<AdminOverview>('/admin/overview'),
   adminNotifyGate: () => call<{ kinds: NotifyGateKind[] }>('/admin/notify-gate'),
+  adminIrinaOps: (days = 14) => call<IrinaOps>(`/admin/irina-ops?days=${days}`),
   setNotifyGate: (kind: string, on: boolean) =>
     call<{ kinds: NotifyGateKind[] }>('/admin/notify-gate', { method: 'PUT', body: JSON.stringify({ kind, on }) }),
   adminPush: (body: { title: string; body: string; url: string; user_ids: string[] }) =>
