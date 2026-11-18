@@ -5,7 +5,7 @@ Grok に「用途別のツール」を並べるのではなく、1 つの `http_
   - service="discord" … Discord REST API v10（bot トークンで実行）
 を叩けるようにする。
 
-安全弁（2026-11-13 に拒否リストから許可リストへ。bot はドデカで管理者権限を持つため）:
+安全弁（2026-11-19 オーナー指定で Discord は全 API を使えるように。詳細は discord_denied）:
   - Discord: このサーバーの中（/guilds/{このサーバー}…・このサーバーのチャンネル /channels/{id}…・/users/{id}）だけ。
     書き込みで通すのは、チャンネルへの投稿・リアクション・自分の発言の編集・入力中表示・VC ステータスだけ
     （ロールの付与・チャンネルの変更・招待・DM・他人の発言の削除などは通さない）。`IRINA_TOOL_ALLOW_DANGEROUS=1` で解除
@@ -51,6 +51,12 @@ _DANGEROUS_DISCORD = [
     (r"^(POST|DELETE)$", r"^/guilds/\d+/channels$"),   # チャンネル作成/並び替え
     (r"^POST$", r"^/guilds$"),
     (r"^(PATCH|DELETE)$", r"^/guilds/\d+/(emojis|stickers|soundboard-sounds)"),
+    (r"^(PUT|DELETE)$", r"^/guilds/\d+/members/\d+/roles/"),          # メンバーへのロールの付け外し
+    (r"^PATCH$", r"^/channels/\d+$"),                                  # チャンネルの設定・名前・権限の変更
+    (r"^DELETE$", r"^/channels/\d+/messages/\d+$"),                    # 発言の削除（他人のも消せてしまう）
+    (r"^DELETE$", r"^/channels/\d+/messages/\d+/reactions(/[^/]+)?$"),  # 他人のリアクションの一括削除
+    (r"^POST$", r"^/channels/\d+/invites"),                            # 招待リンクの作成
+    (r"^(PUT|DELETE)$", r"^/guilds/\d+/members/\d+$"),                  # メンバーの追加・キック
 ]
 _IRINA_DENY_PATHS = [r"^/upload-audio", r"^/uploaded-audio-(edit|delete)"]  # multipart / 破壊的
 
@@ -82,34 +88,29 @@ def _is_dangerous_discord(method: str, path: str) -> bool:
 
 def discord_denied(method: str, path: str, guild_id: str, channel_ids: Optional[Set[str]], tainted: bool = False,
                    owner: bool = True) -> Optional[str]:
-    """Discord への 1 回の操作を許可リストで判定する。通さないときは理由を返す"""
+    """Discord への 1 回の操作を判定する。通さないときは理由を返す。
+    オーナー指定（2026-11-19）「確実に Discord で全ての API を使えるように」:
+      - オーナーの頼み: Discord REST API v10 を全部（イベント作成・スレッド・ピン・投票・チャンネルやロールの操作まで）。
+        ただし外の文（Web・添付・裏方の結果）を読んだターンでは、壊しうる操作（削除・BAN/キック・ロール/権限・Webhook 等）だけ止める
+        （ページに仕込まれた指示で管理者権限の bot がサーバーを壊さないため）
+      - メンバーの頼み: このサーバーの中なら全部。壊しうる操作だけはオーナーの頼みのときだけ"""
     if os.getenv("IRINA_TOOL_ALLOW_DANGEROUS") == "1":
+        return None
+    dangerous = _is_dangerous_discord(method, path)
+    if owner:
+        if dangerous and tainted:
+            return ("外のページ・添付・裏方の調べ物を読んだあとの返事では、壊しうる操作（削除・BAN・ロール・権限・Webhook など）はしない。"
+                    "もう一度、外のものを読まずに頼んで")
         return None
     gm = re.match(r"^/guilds/(\d+)(/|$|\?)", path)
     cm = re.match(r"^/channels/(\d+)(/|$|\?)", path)
     in_scope = bool((gm and gm.group(1) == str(guild_id)) or (cm and cm.group(1) in (channel_ids or set()))
                     or re.match(r"^/users/(\d+|@me)$", path))
     if not in_scope:
-        return "このサーバーの中（/guilds/{このサーバー}… か、このサーバーのチャンネル /channels/{id}…）だけ触れる"
-    if method == "GET":
-        return "それは読まない" if _DISCORD_GET_DENY.match(path) else None
-    if method in ("PUT", "DELETE") and re.match(r"^/channels/\d+/messages/\d+/reactions/[^/]+/@me$", path):
-        return None
-    if tainted:
-        return ("外のページ・添付・裏方の Web 調べを読んだあとの返事では、Discord への書き込みはリアクションだけ"
-                "（返事そのものはこの発言への返信として自動で届く）")
-    if not owner:
-        return ("オーナー以外からの頼みでは、Discord への書き込みはリアクションだけ"
-                "（返事そのものはこの発言への返信として自動で届く）")
-    if method == "POST" and re.match(r"^/channels/\d+/messages$", path):
-        return None
-    if method == "PATCH" and re.match(r"^/channels/\d+/messages/\d+$", path):
-        return None   # 自分の発言の編集（他人の発言は Discord が拒否する）
-    if method == "POST" and re.match(r"^/channels/\d+/typing$", path):
-        return None
-    if method == "PUT" and re.match(r"^/channels/\d+/voice-status$", path):
-        return None
-    return f"{method} {path} はこのツールでは通さない（読み取り・投稿・リアクション・自分の発言の編集だけ）。必要ならオーナーに直接頼んでもらって"
+        return "メンバーからの頼みでは、このサーバーの中（/guilds/{このサーバー}… か、このサーバーのチャンネル /channels/{id}…）だけ触れる"
+    if dangerous:
+        return f"{method} {path} はサーバーを壊しうる操作なので、オーナーからの頼みのときだけ実行する"
+    return None
 
 
 def _write_rate_limited() -> bool:
@@ -147,8 +148,6 @@ async def http_request(service: str, method: str, path: str, query: Optional[Dic
 
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     if service == "discord":
-        if _is_dangerous_discord(method, path):
-            return {"error": f"{method} {path} はサーバーを壊しうる操作なので、このツールでは実行しない（オーナーに直接頼んでください）"}
         reason = discord_denied(method, path.split("?")[0], guild_id, channel_ids, tainted, owner)
         if reason:
             print(f"[tool] discord {method} {path} を通さなかった: {reason[:40]}" + (f" (by {actor})" if actor else ""))

@@ -343,7 +343,11 @@ def _environment_block(message: discord.Message) -> str:
         "いま VC にいる人・誰が何をプレイ中か・最近遊ばれたゲーム・N 人向けの候補 tonight.picks・界隈で話題 scene。「今夜何する？」「4人でできる安い協力ゲーム」「セール中のやつ」「いま流行ってるの」などはここを見て答える）"
         " / GET /scene/{guild_id}/songs（界隈の新曲）"
         " / GET /openapi.json（全エンドポイント一覧）。"
-        " service=\"discord\" は Discord REST API v10（bot トークンで実行）で、path は /guilds/{guild_id}/channels, /channels/{id}/messages?limit=20,"
+        " service=\"discord\" は Discord REST API v10（bot トークン、管理者権限）で、API は全部使える（オーナーの頼みなら削除・BAN・ロール・権限まで。メンバーの頼みではそれら壊しうる操作だけ不可）。"
+        " 例: サーバーのイベント作成 POST /guilds/{guild_id}/scheduled-events（body {\"name\", \"scheduled_start_time\": ISO8601 例 2026-11-19T12:00:00+09:00,"
+        " \"privacy_level\": 2, \"entity_type\": 2（VC）, \"channel_id\": VC の id} / 場所が VC 以外なら entity_type 3 と entity_metadata {\"location\"} と scheduled_end_time が必須）、"
+        " スレッド作成 POST /channels/{id}/threads、ピン PUT /channels/{id}/pins/{message_id}、投票は POST /channels/{id}/messages の poll、"
+        " path は /guilds/{guild_id}/channels, /channels/{id}/messages?limit=20,"
         " POST /channels/{id}/messages（body {\"content\": \"...\"}）, /guilds/{guild_id}/members/{user_id}, /guilds/{guild_id}/voice-states/{user_id}, /guilds/{guild_id}/members?limit=100 など",
         "  - fetch_url: 任意の公開 URL の本文テキストを取得（HTML はタグを落として最大 8000 文字）。1 回の返事で 5 回まで。たくさんのページや API を回って調べる仕事は delegate の方が速くて安い",
         "  - 調べ物のやり方（実測）: 1 回の検索で済まない調べ物（値段・セール・比較・複数の情報源の突き合わせ・正確さが要る事実）は、最初から delegate に渡すのがいちばん速くて安い。"
