@@ -537,6 +537,8 @@ async def skip(guild_id: str):
 
 @router.post("/add-url/{guild_id}")
 async def add_url(guild_id: str, request: AddUrlRequest, background_tasks: BackgroundTasks):
+    if not (request.url or '').strip():
+        raise HTTPException(status_code=400, detail="曲の URL が空です")
     track = Track(url=request.url, title="Loading...", artist="Unknown", thumbnail="", added_by=request.user)
     async def add_url_task():
         try:

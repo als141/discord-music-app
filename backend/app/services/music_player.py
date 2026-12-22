@@ -41,8 +41,8 @@ def get_ytdl_format_options() -> dict:
     参考: https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide
     """
     # フォーマット選択: 確実に取得できるようにフォールバックを多く設定
-    # bestaudio* はフィルター付きベストオーディオ、bestaudioはフィルターなし、bestは全形式
-    format_string = 'bestaudio*/bestaudio/best'
+    # 音声だけの形式を先に選ぶ。bestaudio* を先頭にすると動画付きの 18（約 129kbps）が選ばれる（2026-12-22 実測）
+    format_string = 'bestaudio/bestaudio*/best'
 
     # bgutil-ytdlp-pot-provider のスクリプトパス
     # Docker環境: /opt/bgutil-pot/server/build/generate_once.js
@@ -163,7 +163,7 @@ def extract_info_with_fallback(url: str, download: bool = False) -> tuple[dict, 
     """format指定を切り替えながら情報取得を行う。"""
     fallback_formats = [
         None,  # 通常設定
-        'bestaudio/best',
+        'bestaudio*/best',
         'best',
     ]
 
@@ -184,6 +184,7 @@ def extract_info_with_fallback(url: str, download: bool = False) -> tuple[dict, 
             retriable = (
                 'The page needs to be reloaded' in message
                 or 'Requested format is not available' in message
+                or 'HTTP Error 403' in message
             )
             if not retriable or fmt == fallback_formats[-1]:
                 raise

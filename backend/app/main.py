@@ -764,6 +764,8 @@ async def get_playlist_items(browse_id: str):
         tracks = []
         for item in playlist.get('tracks', []):
             video_id = item.get('videoId')
+            if not video_id:
+                continue  # 再生できない曲
             video_url = f"https://music.youtube.com/watch?v={video_id}" if video_id else ""
             thumbnail = item['thumbnails'][0]['url'] if 'thumbnails' in item and item['thumbnails'] else ""
             artist_name = item['artists'][0]['name'] if 'artists' in item and item['artists'] else "Unknown Artist"
@@ -783,10 +785,21 @@ async def get_playlist_items(browse_id: str):
 @app.get("/album/{browse_id}", response_model=List[Track])
 async def get_album_items(browse_id: str):
     try:
-        album = ytmusic.get_album(browse_id)
+        album = await asyncio.to_thread(ytmusic.get_album, browse_id)
+        items = album.get('tracks', [])
+        # Premium 限定の曲は未ログインだと videoId が無い。ログイン済みインスタンスがあれば取り直す
+        if ytmusic_personal is not None and any(not t.get('videoId') for t in items):
+            try:
+                full = (await asyncio.to_thread(ytmusic_personal.get_album, browse_id)).get('tracks', [])
+                if len(full) == len(items):
+                    items = [t if t.get('videoId') else {**t, 'videoId': f.get('videoId')} for t, f in zip(items, full)]
+            except Exception as e:
+                print(f"[album] ログイン済みでの取り直しに失敗: {type(e).__name__}: {e}")
         tracks = []
-        for item in album.get('tracks', []):
+        for item in items:
             video_id = item.get('videoId')
+            if not video_id:
+                continue  # 再生できない曲（URL が空のままキューに入ると必ず失敗する）
             video_url = f"https://music.youtube.com/watch?v={video_id}" if video_id else ""
             thumbnail = item['thumbnails'][0]['url'] if 'thumbnails' in item and item['thumbnails'] else ""
             artist_name = item['artists'][0]['name'] if 'artists' in item and item['artists'] else "Unknown Artist"
