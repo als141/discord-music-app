@@ -98,12 +98,14 @@ export const ArtistDialog: React.FC<ArtistDialogProps> = ({
     }
   }, [isOpen, artistId, fetchArtistData])
 
-  const fetchAlbumTracks = async (albumId: string) => {
-    if (albumTracks[albumId]) return;
+  // 取得した曲を返す（直後に state を読むと、まだ古い値のままなので）
+  const fetchAlbumTracks = async (albumId: string): Promise<Track[]> => {
+    if (albumTracks[albumId]) return albumTracks[albumId];
     
     try {
       const tracks = await api.getAlbumItems(albumId);
       setAlbumTracks(prev => ({ ...prev, [albumId]: tracks }));
+      return tracks;
     } catch (error) {
       console.error('アルバムトラックの取得に失敗しました:', error);
       toast({
@@ -111,6 +113,7 @@ export const ArtistDialog: React.FC<ArtistDialogProps> = ({
         description: 'アルバムトラックの取得に失敗しました。',
         variant: 'destructive',
       });
+      return [];
     }
   };
 
@@ -332,10 +335,8 @@ export const ArtistDialog: React.FC<ArtistDialogProps> = ({
                                         className="h-8 px-3 shrink-0 gap-1 font-medium"
                                         onClick={async (e) => {
                                           e.stopPropagation();
-                                          await fetchAlbumTracks(album.browseId);
-                                          if (albumTracks[album.browseId]) {
-                                            await handleAddAllTracks(albumTracks[album.browseId]);
-                                          }
+                                          const tracks = await fetchAlbumTracks(album.browseId);
+                                          if (tracks.length > 0) await handleAddAllTracks(tracks);
                                         }}
                                       >
                                         全曲追加

@@ -303,8 +303,9 @@ const SearchResultCardInner: React.FC<SearchResultCardProps> = ({
   const { toast } = useToast();
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const fetchPlaylistTracks = async (item: SearchItem) => {
-    if (playlistTracks[item.browseId!]) return;
+  // 取得した曲を返す（直後に playlistTracks を読むと、まだ古い値のままなので）
+  const fetchPlaylistTracks = async (item: SearchItem): Promise<Track[]> => {
+    if (playlistTracks[item.browseId!]) return playlistTracks[item.browseId!];
 
     try {
       let tracks: Track[] = [];
@@ -314,6 +315,7 @@ const SearchResultCardInner: React.FC<SearchResultCardProps> = ({
         tracks = await api.getAlbumItems(item.browseId!);
       }
       setPlaylistTracks(prev => ({...prev, [item.browseId!]: tracks}));
+      return tracks;
     } catch (error) {
       console.error(error);
       toast({
@@ -321,6 +323,7 @@ const SearchResultCardInner: React.FC<SearchResultCardProps> = ({
         description: "トラックの取得に失敗しました。",
         variant: "destructive",
       });
+      return [];
     }
   };
 
@@ -421,11 +424,9 @@ const SearchResultCardInner: React.FC<SearchResultCardProps> = ({
                   <Button
                     size="sm"
                     onClick={async () => {
-                      if (!playlistTracks[item.browseId!]) {
-                        await fetchPlaylistTracks(item);
-                      }
-                      if (playlistTracks[item.browseId!]) {
-                        for (const track of playlistTracks[item.browseId!]) {
+                      const tracks = await fetchPlaylistTracks(item);
+                      if (tracks.length > 0) {
+                        for (const track of tracks) {
                           await onAddTrackToQueue(track);
                         }
                         toast({
