@@ -125,6 +125,9 @@ export const authOptions: NextAuthOptions = {
   },
   providers: [
     DiscordProvider({
+      // Discord は認可の戻りに iss（RFC 9207）を付ける。issuer が無いと openid-client が
+      // 「issuer must be configured on the issuer」で全員の新規ログインを落とす（2026-12-22）
+      issuer: 'https://discord.com',
       clientId: process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID as string,
       clientSecret: process.env.DISCORD_CLIENT_SECRET as string,
       authorization: {
