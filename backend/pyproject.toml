@@ -9,7 +9,8 @@ dependencies = [
     "aiohttp",
     "anthropic>=1.13.0",
     "bgutil-ytdlp-pot-provider>=1.2.2",
-    "davey>=0.1.4",
+    # 0.2 で鍵の切り替え API が変わり、discord.py 2.7.1 では無音になる（2026-12-23）
+    "davey>=0.1.7,<0.2",
     "discord.py>=2.7.0",
     "fastapi",
     "google-genai>=1.52.0",
