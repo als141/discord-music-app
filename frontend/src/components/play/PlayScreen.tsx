@@ -56,6 +56,14 @@ function PlayAction({ game, phone, windows }: { game: PlayGame; phone: boolean; 
         </a>
       );
     }
+    // スマホで遊べなくても、スマホでできることがあるゲーム（声の登録など）
+    if (run.on_phone) {
+      return (
+        <a href={run.on_phone.url} target="_blank" rel="noopener" className={SUB} aria-label={`${title}（${run.on_phone.label}）`}>
+          {run.on_phone.label}
+        </a>
+      );
+    }
     const copy = async () => {
       try {
         await navigator.clipboard.writeText(run.url);

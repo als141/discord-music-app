@@ -82,7 +82,7 @@ async function phones() {
       await page.screenshot({ path: join(OUT, 'play-phone.png') });
       await page.getByRole('button', { name: 'WET PAINTのリンクをコピー' }).click();
       check('スマホ: PC用のゲームはリンクをコピー', (await page.evaluate(() => navigator.clipboard.readText())) === catalog[0].run.url);
-      check('スマホ: 声の登録はそのまま開ける', (await page.locator('[data-play="house-staff"] a').count()) === 1);
+      check('スマホ: 声の登録はそのまま開ける', (await page.locator('[data-play="house-staff"] a').getAttribute('href'))?.endsWith('/staff/voice/'));
     }
     await context.close();
   }

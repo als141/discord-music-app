@@ -123,7 +123,7 @@ export interface PlayGame {
   players: [number, number] | null;
   state: 'ready' | 'trial' | 'making';
   run:
-    | { kind: 'browser'; url: string; label?: string; /** スマホでも使える */ phone?: boolean }
+    | { kind: 'browser'; url: string; label?: string; /** スマホでも使える */ phone?: boolean; on_phone?: { label: string; url: string } }
     | { kind: 'install'; url: string; size_mb: number; version: string; /** 入れたあとに起動する URL（独自の URL スキーム） */ open?: string };
   /** いま遊んでいる人数。分からないときは null */
   playing: number | null;

@@ -31,10 +31,10 @@
   {
     "id": "house-staff",
     "title": "HOUSE STAFF",
-    "line": "家具に化けて働く。館のテレビは、登録した人の声でしゃべる",
+    "line": "家具に化けた使用人を、使い心地のちがいで見破る。館のテレビは、登録した人の声でしゃべる",
     "cover": "/play/house-staff.webp",
-    "players": null,
-    "state": "making",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/staff/", "label": "声を登録", "phone": true }
+    "players": [1, 1],
+    "state": "trial",
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/staff/", "on_phone": { "label": "声を登録", "url": "https://api.atoriba.jp/maou/staff/voice/" } }
   }
 ]
