@@ -1,4 +1,5 @@
-"""ゲーム「魔王城から脱出」（別リポジトリ maou-castle、Pi の discord-maou.service）への中継。
+"""ゲーム「魔王城から脱出」（別リポジトリ maou-castle、Pi の discord-maou.service）と
+「WET PAINT」（別リポジトリ museum-eyes、Pi の wet-paint.service。ページは maou-castle が配り、通信だけ別）への中継。
 
 外からの入口が api.atoriba.jp → web プロセスの 1 本だけなので、/maou 以下をそのまま渡す。
 誰を入れるかの判断はゲームのサーバーが行う（ここでは何も見ない）。
@@ -13,6 +14,7 @@ from starlette.background import BackgroundTask
 
 UPSTREAM = (os.getenv("MAOU_UPSTREAM") or "http://127.0.0.1:8090").rstrip("/")
 UPSTREAM_WS = UPSTREAM.replace("http", "ws", 1)
+NEXT_UPSTREAM_WS = (os.getenv("MAOU_NEXT_UPSTREAM") or "http://127.0.0.1:8091").rstrip("/").replace("http", "ws", 1)
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
 _PASS_RESPONSE = (
     "content-type", "content-length", "cache-control", "etag", "location", "set-cookie", "referrer-policy",
@@ -57,9 +59,18 @@ async def maou_http(request: Request):
 
 @router.websocket("/maou/ws")
 async def maou_ws(ws: WebSocket):
+    await _relay(ws, f"{UPSTREAM_WS}/maou/ws")
+
+
+@router.websocket("/maou/next/ws")
+async def maou_next_ws(ws: WebSocket):
+    await _relay(ws, f"{NEXT_UPSTREAM_WS}/maou/next/ws")
+
+
+async def _relay(ws: WebSocket, target: str) -> None:
     headers = {k: ws.headers[k] for k in _PASS_REQUEST if k in ws.headers}
     try:
-        up = await _client().ws_connect(f"{UPSTREAM_WS}/maou/ws", headers=headers, max_msg_size=65536, compress=0)
+        up = await _client().ws_connect(target, headers=headers, max_msg_size=65536, compress=0)
     except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
         await ws.close(code=1013)
         return
