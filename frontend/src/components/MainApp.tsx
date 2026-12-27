@@ -28,6 +28,7 @@ import { AppSettingsSheet } from './pwa/AppSettingsSheet';
 import { ShareReceiver } from './pwa/ShareReceiver';
 import { useDeviceSync } from '@/hooks/use-device-sync';
 import { useDeviceStore } from '@/store/useDeviceStore';
+import { isHomeTab } from '@/lib/guide/notices';
 
 /** 保存しているホームのタブ。1.6.0 で一瞬あった「調査」タブ（オーナー判断で撤去）はゲーム置き場に戻す */
 function savedTab(): string | null {
@@ -298,7 +299,7 @@ export const MainApp: React.FC = () => {
     deepLinkHandledRef.current = true;
     const params = new URLSearchParams(window.location.search);
     const tab = params.get('tab');
-    if (tab === 'home' || tab === 'shelf' || tab === 'games' || tab === 'uploaded-music') setHomeActiveTab(tab);
+    if (isHomeTab(tab)) setHomeActiveTab(tab);
     if (params.get('open') === 'settings') useDeviceStore.getState().openSettings();
     reportNotificationOpen(params.get('n'));
     if (params.get('shared') === 'unsupported') {
@@ -319,7 +320,7 @@ export const MainApp: React.FC = () => {
       const tab = params.get('tab');
       setIsSearchActive(false);
       setIsMenuOpen(false);
-      if (tab === 'home' || tab === 'shelf' || tab === 'games' || tab === 'uploaded-music') {
+      if (isHomeTab(tab)) {
         setIsMainPlayerVisible(false);
         setHomeActiveTab(tab);
       }
@@ -498,7 +499,7 @@ export const MainApp: React.FC = () => {
 
           {/* Now Playing パネル（デスクトップ）。置き場のタブで何も流れていない（キューも空）ときは出さず、幅を置き場に回す */}
           {isDesktop && !(
-            (homeActiveTab === 'games' || homeActiveTab === 'shelf') && !currentTrack && queue.length === 0 && !isLoading
+            ['play', 'games', 'shelf'].includes(homeActiveTab) && !currentTrack && queue.length === 0 && !isLoading
           ) && (
             <aside className="now-playing-aside hidden lg:flex flex-col min-h-0" aria-label="再生中パネル">
               <MainPlayer {...playerProps} variant="docked" />

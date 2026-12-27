@@ -8,6 +8,7 @@ import json
 from .bot import client, music_players
 from .api import voice_proxy, app_routes, maou_proxy
 from .reco import routes as reco_routes
+from .play import routes as play_routes
 from .api.voice import router as voice_router, active_connections
 from .services.history import load_history_queue_items
 from .schemas import (
@@ -301,6 +302,7 @@ app.include_router(chat.router)
 # Web アプリの端末登録・プッシュ通知・管理画面（bot 不要。web / all で動く）
 app.include_router(app_routes.router)
 app.include_router(reco_routes.router)
+app.include_router(play_routes.router)
 if IRINA_ROLE != "voice":
     app.include_router(maou_proxy.router)  # ゲーム「魔王城から脱出」への中継
 app.include_router(valorant_router)

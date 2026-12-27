@@ -46,6 +46,13 @@ export default function manifest(): MetadataRoute.Manifest {
     // アイコン長押しのメニュー（Android / PC）
     shortcuts: [
       {
+        name: "遊ぶ",
+        short_name: "遊ぶ",
+        description: "ドデカ専用のゲーム",
+        url: "/?tab=play",
+        icons: [{ src: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" }],
+      },
+      {
         name: "曲置き場",
         short_name: "曲置き場",
         description: "Discord に貼られた曲の一覧",

@@ -22,6 +22,7 @@ import {
   Sparkles,
   Bookmark,
   Gamepad2,
+  Joystick,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,6 +36,7 @@ import { GuildStatsCard } from './home/GuildStatsCard';
 import { CollectionDialog } from './home/CollectionDialog';
 import { ShelfScreen } from './home/ShelfScreen';
 import { GameShelfScreen } from './games/GameShelfScreen';
+import { PlayScreen } from './play/PlayScreen';
 import { useGuideStore } from '@/store/useGuideStore';
 import { APP_RELEASE_DATE, APP_VERSION, newBadgeTabs } from '@/lib/guide/notices';
 
@@ -550,7 +552,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
 
   // Tab definitions - Apple Music style
   const tabs = useMemo(() => [
-    // ドデカは「ゲーム置き場」と「曲置き場」が対になる 2 本柱。音楽の再生まわりは 3 番目
+    // 自分たちで作ったゲームを始める場所
+    {
+      id: 'play',
+      label: '遊ぶ',
+      icon: <Joystick className="w-4 h-4" />,
+      ariaLabel: '遊ぶ（ドデカ専用のゲーム）を表示'
+    },
+    // ドデカは「ゲーム置き場」と「曲置き場」が対になる 2 本柱。音楽の再生まわりはその次
     {
       id: 'games',
       label: 'ゲーム置き場',
@@ -742,9 +751,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
       {/* Header with tabs - Apple Music style */}
       <div className="glass-subtle border-b border-border/50 z-25 flex flex-col items-center py-3 sm:py-4 sticky top-0">
         {/* Tab Navigation */}
-        <div className="w-full max-w-full px-3 sm:px-4 overflow-x-auto scrollbar-thin">
+        <div className="w-full max-w-full px-1.5 sm:px-4 overflow-x-auto scrollbar-thin">
           <nav
-            className="flex space-x-1 p-1 rounded-full bg-secondary/60 w-fit mx-auto min-w-max"
+            className="flex sm:space-x-1 p-1 rounded-full bg-secondary/60 w-fit mx-auto min-w-max"
             aria-label="メインナビゲーション"
             role="tablist"
           >
@@ -754,7 +763,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
               <motion.button
                 key={tab.id}
                 data-tour={`tab-${tab.id}`}
-                className={`relative flex items-center gap-1.5 px-3 sm:px-5 py-2 text-[13.5px] sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
+                className={`relative flex items-center gap-1.5 px-2 min-[400px]:px-2.5 sm:px-5 py-2 text-[13.5px] sm:text-sm font-medium rounded-full transition-all duration-200 whitespace-nowrap ${
                   activeTab === tab.id
                     ? 'bg-white text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -768,7 +777,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
                 id={`tab-${tab.id}`}
                 aria-label={isNew ? `${tab.ariaLabel}（新機能）` : tab.ariaLabel}
               >
-                {/* スマホは 4 つのタブが 1 行に収まるよう、アイコンを出さず NEW は点にする */}
+                {/* スマホは 5 つのタブが 1 行に収まるよう、アイコンを出さず NEW は点にする */}
                 <span className="hidden sm:inline-flex">{tab.icon}</span>
                 <span>{tab.label}</span>
                 {isNew && (
@@ -819,6 +828,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = React.memo(({
               {activeTab === 'shelf' && (
                 <ShelfScreen guildId={guildId} onSelectTrack={onSelectTrack} onEnqueue={onEnqueue} onShowGuide={showShelfGuide} />
               )}
+
+              {activeTab === 'play' && <PlayScreen guildId={guildId} />}
 
               {activeTab === 'games' && <GameShelfScreen guildId={guildId} />}
 

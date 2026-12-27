@@ -1,0 +1,40 @@
+[
+  {
+    "id": "wet-paint",
+    "title": "WET PAINT",
+    "line": "夜の美術館から絵を盗み出す。ひとりの時に捕まると、偽物と入れ替わる",
+    "cover": "/play/wet-paint.webp",
+    "players": [1, 8],
+    "state": "ready",
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/next/" },
+    "health": "http://127.0.0.1:8091/health"
+  },
+  {
+    "id": "maou-castle",
+    "title": "魔王城から脱出",
+    "line": "1人が魔王、残りは封印を4つ解いて夜明けまでに逃げる",
+    "cover": "/play/maou-castle.webp",
+    "players": [1, 5],
+    "state": "ready",
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/" },
+    "health": "http://127.0.0.1:8090/maou/health"
+  },
+  {
+    "id": "last-nights-crew",
+    "title": "LAST NIGHT'S CREW",
+    "line": "昨日までの自分が動き回る美術館に、5晩つづけて忍び込む",
+    "cover": "/play/last-nights-crew.webp",
+    "players": [1, 1],
+    "state": "trial",
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/next/echo.html" }
+  },
+  {
+    "id": "house-staff",
+    "title": "HOUSE STAFF",
+    "line": "家具に化けて働く。館のテレビは、登録した人の声でしゃべる",
+    "cover": "/play/house-staff.webp",
+    "players": null,
+    "state": "making",
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/staff/", "label": "声を登録", "phone": true }
+  }
+]

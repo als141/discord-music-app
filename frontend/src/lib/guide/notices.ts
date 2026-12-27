@@ -15,10 +15,12 @@
 import type { TourId } from './tours';
 
 /** 現在のアプリのバージョン（ホームのバージョン表示・お知らせ一覧の見出しに使う） */
-export const APP_VERSION = '1.6.0';
-export const APP_RELEASE_DATE = '2026-10-14';
+export const APP_VERSION = '1.7.0';
+export const APP_RELEASE_DATE = '2026-12-28';
 
-export type HomeTab = 'home' | 'shelf' | 'games' | 'uploaded-music';
+export const HOME_TABS = ['play', 'games', 'shelf', 'home', 'uploaded-music'] as const;
+export type HomeTab = (typeof HOME_TABS)[number];
+export const isHomeTab = (t: string | null): t is HomeTab => (HOME_TABS as readonly string[]).includes(t ?? '');
 
 export type NoticeKind = 'feature' | 'improvement' | 'info';
 
@@ -54,6 +56,18 @@ export interface Notice {
 }
 
 export const NOTICES: Notice[] = [
+  {
+    id: '2026-12-play',
+    publishedAt: '2026-12-28',
+    version: '1.7.0',
+    kind: 'feature',
+    title: 'アプリからゲームを始められます',
+    body:
+      '「遊ぶ」タブに、ドデカ専用のゲームが並びました。WET PAINT・魔王城から脱出・LAST NIGHT\'S CREW は、PC のブラウザですぐ遊べます。別のタブで開くので、音楽は流したままで大丈夫です。',
+    promo: { until: '2027-01-27', summary: 'WET PAINTなど、ドデカ専用のゲームを「遊ぶ」タブからすぐ始められます' },
+    actions: [{ type: 'open-tab', tab: 'play', label: '開く' }],
+    newBadge: { tab: 'play' },
+  },
   {
     id: '2026-10-reco',
     publishedAt: '2026-10-14',

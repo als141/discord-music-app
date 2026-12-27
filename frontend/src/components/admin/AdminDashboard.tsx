@@ -65,6 +65,7 @@ const FILTERS: { id: Filter; label: string; test: (m: AdminMember) => boolean }[
 
 const LINKS = [
   { value: '/', label: 'ホーム' },
+  { value: '/?tab=play', label: '遊ぶ' },
   { value: '/?tab=shelf', label: '曲置き場' },
   { value: '/?open=settings', label: '通知とアプリ' },
 ];

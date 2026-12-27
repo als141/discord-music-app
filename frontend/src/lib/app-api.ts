@@ -111,6 +111,24 @@ export interface NotifPrefs {
   show_playing: boolean;
 }
 
+// ---- 遊ぶ（自分たちで作ったゲーム） ----
+
+export interface PlayGame {
+  id: string;
+  title: string;
+  line: string;
+  /** public/ の中の画像（16:9） */
+  cover: string;
+  /** [最少, 最大]。未定は null */
+  players: [number, number] | null;
+  state: 'ready' | 'trial' | 'making';
+  run:
+    | { kind: 'browser'; url: string; label?: string; /** スマホでも使える */ phone?: boolean }
+    | { kind: 'install'; url: string; size_mb: number; version: string; /** 入れたあとに起動する URL（独自の URL スキーム） */ open?: string };
+  /** いま遊んでいる人数。分からないときは null */
+  playing: number | null;
+}
+
 // ---- ゲーム置き場 ----
 
 export interface GameCard {
@@ -404,6 +422,7 @@ export const appApi = {
     call<{ kinds: NotifyGateKind[] }>('/admin/notify-gate', { method: 'PUT', body: JSON.stringify({ kind, on }) }),
   adminPush: (body: { title: string; body: string; url: string; user_ids: string[] }) =>
     call<PushSendResult>('/admin/push', { method: 'POST', body: JSON.stringify(body) }),
+  playGames: (guildId: string) => call<{ games: PlayGame[] }>(`/play/${guildId}/games`),
   gameBoard: (guildId: string, players?: number) =>
     call<GameBoard>(`/games/${guildId}/board${players ? `?players=${players}` : ''}`),
   recoFeed: (guildId: string, limit?: number) => call<RecoFeed>(`/reco/${guildId}/feed${limit ? `?limit=${limit}` : ''}`),
