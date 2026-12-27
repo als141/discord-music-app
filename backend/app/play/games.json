@@ -1,5 +1,15 @@
 [
   {
+    "id": "multiball",
+    "title": "MULTIBALL",
+    "line": "球でも友だちでも、相手のゴールへ打ち込めば1点。打つほど全員が速くなる、2〜3分の球技",
+    "cover": "/play/multiball.webp",
+    "players": [1, 8],
+    "state": "trial",
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/ball/" },
+    "health": "http://127.0.0.1:8094/health"
+  },
+  {
     "id": "wet-paint",
     "title": "WET PAINT",
     "line": "夜の美術館から絵を盗み出す。ひとりの時に捕まると、偽物と入れ替わる",

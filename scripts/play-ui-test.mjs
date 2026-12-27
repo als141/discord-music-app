@@ -56,7 +56,7 @@ const noOverflow = (page) => page.evaluate(() => document.documentElement.scroll
 async function desktop() {
   const { page, state, errors, context } = await open([1376, 900], catalog);
   await page.locator('[data-play]').first().waitFor({ timeout: 40000 });
-  check('PC: 4本が games.json の順に並ぶ', JSON.stringify(await titles(page)) === JSON.stringify(catalog.map((g) => g.id)));
+  check(`PC: ${catalog.length}本が games.json の順に並ぶ`, JSON.stringify(await titles(page)) === JSON.stringify(catalog.map((g) => g.id)));
   for (const g of catalog) {
     const a = page.locator(`[data-play="${g.id}"] a`);
     check(`PC: ${g.title} のボタン`, (await a.getAttribute('href')) === g.run.url && (await a.getAttribute('target')) === '_blank' && (await a.innerText()) === (g.run.label ?? '遊ぶ'));
@@ -81,7 +81,7 @@ async function phones() {
     if (w === 390) {
       await page.screenshot({ path: join(OUT, 'play-phone.png') });
       await page.getByRole('button', { name: 'WET PAINTのリンクをコピー' }).click();
-      check('スマホ: PC用のゲームはリンクをコピー', (await page.evaluate(() => navigator.clipboard.readText())) === catalog[0].run.url);
+      check('スマホ: PC用のゲームはリンクをコピー', (await page.evaluate(() => navigator.clipboard.readText())) === catalog.find((g) => g.id === 'wet-paint').run.url);
       check('スマホ: 声の登録はそのまま開ける', (await page.locator('[data-play="house-staff"] a').getAttribute('href'))?.endsWith('/staff/voice/'));
     }
     await context.close();
