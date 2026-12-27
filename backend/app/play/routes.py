@@ -30,7 +30,7 @@ def catalog() -> List[Dict[str, Any]]:
 async def _count(session: aiohttp.ClientSession, url: str) -> Optional[int]:
     try:
         async with session.get(url) as r:
-            n = (await r.json()).get("players") if r.status == 200 else None
+            n = (await r.json(content_type=None)).get("players") if r.status == 200 else None
             return n if isinstance(n, int) else None
     except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError, AttributeError):
         return None  # 止まっているゲーム。人数を出さないだけにする
