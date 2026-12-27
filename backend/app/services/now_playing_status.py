@@ -16,6 +16,7 @@ from typing import Dict, Optional, Set, Tuple
 import discord
 
 from ..version import APP_VERSION
+from . import voice_tap
 
 IDLE_ACTIVITY_NAME = f"バージョン{APP_VERSION}"   # 何も鳴っていないときの表示（ユーザー指定の文言。版数は app/version.py）
 VC_STATUS_MIN_INTERVAL_SEC = 30.0
@@ -76,7 +77,9 @@ async def update(guild: discord.Guild, song) -> None:
             # 切断後（voice_client が消えた後）に呼ばれた場合は、最後にステータスを出した VC を消す
             vc = _client.get_channel(_guild_channel.get(guild.id, 0))
         if isinstance(vc, discord.VoiceChannel):
-            _schedule_vc_status(guild, vc, _status_text(*_playing[guild.id]) if guild.id in _playing else None)
+            rec = voice_tap.mark(guild, vc)
+            song_text = _status_text(*_playing[guild.id]) if guild.id in _playing else None
+            _schedule_vc_status(guild, vc, " ・".join(t for t in (song_text and song_text[:VC_STATUS_MAX_LEN - 8], rec) if t) or None)
     except Exception as e:
         print(f"[now-playing] update failed ({type(e).__name__}): {e}")
 

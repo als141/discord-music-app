@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 # xAI SDK (Grok 4.1 Agent Tools API)
-from .services import irina_chat, shared_links, now_playing_status, push_events, game_shelf
+from .services import irina_chat, shared_links, now_playing_status, push_events, game_shelf, voice_tap
 from .services import irina_discord, irina_commands, irina_tasks, irina_watch
 from .services import music_player as _music_player_module
 from PIL import Image
@@ -140,6 +140,7 @@ intents.presences = True
 intents.members = True
 
 client = discord.Client(intents=intents)
+voice_tap.install()  # 通話の声を話す人ごとに HOUSE STAFF へ渡す（IRINA_TAP が無ければ何もしない）
 tree = app_commands.CommandTree(client)
 # イリーナを Discord 側にも: コマンドのボタン（再起動後も効く）・VC ステータスの受け取り・/今夜 /チーム分け /界隈 /今週
 irina_discord.configure(client)

@@ -17,7 +17,7 @@ import discord
 
 from . import game_db as gdb
 from . import game_shelf
-from . import now_playing_status
+from . import now_playing_status, voice_tap
 
 JST = timezone(timedelta(hours=9))
 APP_URL = os.getenv("IRINA_APP_ORIGIN") or "https://discord-music-app.vercel.app"
@@ -143,6 +143,7 @@ async def _vc_game_status(guild: discord.Guild) -> None:
                 counts[g] = counts.get(g, 0) + 1
         best = max(counts.items(), key=lambda x: x[1]) if counts else None
         want = f"🎮 {best[0]} · {best[1]}人"[:100] if best and best[1] >= 2 else None
+        want = " ・".join(t for t in (want, voice_tap.mark(guild, ch)) if t) or None  # 声を渡している VC には「録音中」
         mine = _vc_mine.get(ch.id)
         seen = _vc_human.get(ch.id, mine)
         if seen and seen != mine and not (seen or "").startswith("♪ "):
