@@ -217,13 +217,16 @@ class Session:
                 return await tell("この回はもう締め切りました")
             first = p.choice is None
             p.choice = door
+            txt, v = self.panel(p)
+            await it.response.edit_message(content=txt, view=v)
+            self.panels[uid] = it
+            # パネルの編集が済んでから締め切る（「締め切りました」と順番が逆にならないように）
+            if self.phase != "pick" or rnd != self.game.round:
+                return
             if all(q.choice is not None for q in self.game.players if not q.cpu):
                 self.all_in.set()
             elif first:
                 self._refresh()
-            txt, v = self.panel(p)
-            await it.response.edit_message(content=txt, view=v)
-            self.panels[uid] = it
 
     def begin(self) -> None:
         self.phase = "starting"
