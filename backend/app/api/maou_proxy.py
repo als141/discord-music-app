@@ -1,5 +1,6 @@
 """ゲーム「魔王城から脱出」（別リポジトリ maou-castle、Pi の discord-maou.service）と
 「WET PAINT」（別リポジトリ museum-eyes、Pi の wet-paint.service。ページは maou-castle が配り、通信だけ別）への中継。
+「HOUSE STAFF」（別リポジトリ house-staff、Pi の house-staff.service）の声の登録も /maou/staff で渡す。
 
 外からの入口が api.atoriba.jp → web プロセスの 1 本だけなので、/maou 以下をそのまま渡す。
 誰を入れるかの判断はゲームのサーバーが行う（ここでは何も見ない）。
@@ -15,6 +16,8 @@ from starlette.background import BackgroundTask
 UPSTREAM = (os.getenv("MAOU_UPSTREAM") or "http://127.0.0.1:8090").rstrip("/")
 UPSTREAM_WS = UPSTREAM.replace("http", "ws", 1)
 NEXT_UPSTREAM_WS = (os.getenv("MAOU_NEXT_UPSTREAM") or "http://127.0.0.1:8091").rstrip("/").replace("http", "ws", 1)
+STAFF_UPSTREAM = (os.getenv("MAOU_STAFF_UPSTREAM") or "http://127.0.0.1:8092").rstrip("/")
+STAFF_MAX_BODY = 4_500_000  # 録音 2 つぶん
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
 _PASS_RESPONSE = (
     "content-type", "content-length", "cache-control", "etag", "location", "set-cookie", "referrer-policy",
@@ -45,12 +48,31 @@ def _target(base: str, scope_url) -> str:
     return f"{base}{scope_url.path}" + (f"?{scope_url.query}" if scope_url.query else "")
 
 
+@router.api_route("/maou/staff", methods=["GET", "HEAD"])
+@router.api_route("/maou/staff/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "DELETE"])
+async def staff_http(request: Request):
+    headers = {k: request.headers[k] for k in (*_PASS_REQUEST, "content-type") if k in request.headers}
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > STAFF_MAX_BODY:
+            return PlainTextResponse("送る内容が大きすぎます", status_code=413)
+    return await _forward(request, STAFF_UPSTREAM, headers, bytes(body) or None, 90)
+
+
 @router.api_route("/maou", methods=["GET", "HEAD"])
 @router.api_route("/maou/{path:path}", methods=["GET", "HEAD"])
 async def maou_http(request: Request):
     headers = {k: request.headers[k] for k in _PASS_REQUEST if k in request.headers}
+    return await _forward(request, UPSTREAM, headers)
+
+
+async def _forward(request: Request, base: str, headers: dict, body: bytes | None = None, read: int = 60):
     try:
-        up = await _client().request(request.method, _target(UPSTREAM, request.url), headers=headers, allow_redirects=False)
+        up = await _client().request(
+            request.method, _target(base, request.url), headers=headers, data=body, allow_redirects=False,
+            timeout=aiohttp.ClientTimeout(total=None, sock_connect=3, sock_read=read),
+        )
     except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
         return PlainTextResponse("ゲームのサーバーを準備しています。少し待ってから開き直してください。", status_code=503)
     out = {k: up.headers[k] for k in _PASS_RESPONSE if k in up.headers}
