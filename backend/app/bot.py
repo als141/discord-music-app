@@ -150,6 +150,10 @@ music_players = {}
 from .services import intro_quiz
 intro_quiz.init()
 intro_quiz.register(tree, client, music_players)
+# 魔王の宝物庫（/宝物庫）。試作のあいだはテストサーバーだけ
+from .services import maou_game
+maou_game.init()
+maou_game.register(tree, client)
 active_connections = {}
 
 # ボイスチャンネル自動参加のクールダウン管理
