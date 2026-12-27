@@ -20,6 +20,7 @@ except ImportError:  # 無い環境では暗号化つきの通話を受け取れ
 
 logger = logging.getLogger(__name__)
 _SILENCE = b"\xf8\xff\xfe"
+MARK = "録音中"
 stats = {"in": 0, "out": 0, "unknown": 0, "bad": 0}
 
 
@@ -76,11 +77,18 @@ class Tap:
             self.send(b"HS1" + struct.pack(">QQ", user, getattr(self.vc.channel, "id", 0)) + bytes(opus))
 
 
+def guilds():
+    """声を渡すサーバー（設定が無ければ空）"""
+    if not os.getenv("IRINA_TAP"):
+        return set()
+    return {int(g) for g in os.getenv("IRINA_TAP_GUILDS", "").split(",") if g.strip().isdigit()}
+
+
 def install():
     """これ以後の通話の接続すべてに耳を足す（設定が無ければ何もしない）"""
     target = os.getenv("IRINA_TAP", "")
-    guilds = {int(g) for g in os.getenv("IRINA_TAP_GUILDS", "").split(",") if g.strip().isdigit()}
-    if not target or not guilds or getattr(discord.VoiceClient, "_irina_tap", False):
+    targets = guilds()
+    if not target or not targets or getattr(discord.VoiceClient, "_irina_tap", False):
         return
     host, port = target.rsplit(":", 1)
     out = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -98,7 +106,7 @@ def install():
     def create(self):
         state = original(self)
         try:
-            if self.guild.id in guilds:
+            if self.guild.id in targets:
                 self._tap = Tap(self, state, send)
                 logger.info("[tap] 声の受け取りを始める guild=%s", self.guild.id)
         except Exception as e:  # noqa: BLE001
@@ -115,4 +123,4 @@ def mark(guild, channel=None):
     ch = getattr(vc, "channel", None)
     if getattr(vc, "_tap", None) is None or ch is None or (channel is not None and channel.id != ch.id):
         return None
-    return "録音中" if any(not m.bot for m in getattr(ch, "members", [])) else None
+    return MARK if any(not m.bot for m in getattr(ch, "members", [])) else None

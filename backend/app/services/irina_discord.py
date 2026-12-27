@@ -95,6 +95,9 @@ async def tick() -> None:
         if not guild:
             continue
         await _vc_game_status(guild)
+    for gid in voice_tap.guilds() - {int(g) for g in game_shelf.game_guild_ids()}:  # ゲームの対象でないサーバーでも「録音中」は出す
+        if (guild := _client.get_guild(gid)) is not None:
+            await _vc_game_status(guild)
     await _presence()
     if _tick_n % 4 == 0:  # 1 分ごと
         await _react_posts()
@@ -146,9 +149,9 @@ async def _vc_game_status(guild: discord.Guild) -> None:
         want = " ・".join(t for t in (want, voice_tap.mark(guild, ch)) if t) or None  # 声を渡している VC には「録音中」
         mine = _vc_mine.get(ch.id)
         seen = _vc_human.get(ch.id, mine)
-        if seen and seen != mine and not (seen or "").startswith("♪ "):
+        if seen and seen != mine and not seen.startswith("♪ ") and not seen.endswith(voice_tap.MARK):
             continue  # 人が書いたステータス（または他の bot）。触らない
-        if want == mine:
+        if want == mine and (want is None or seen == want):
             continue
         if want is None and mine is None:
             continue
