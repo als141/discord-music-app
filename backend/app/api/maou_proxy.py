@@ -1,6 +1,7 @@
 """ゲーム「魔王城から脱出」（別リポジトリ maou-castle、Pi の discord-maou.service）と
 「WET PAINT」（別リポジトリ museum-eyes、Pi の wet-paint.service。ページは maou-castle が配り、通信だけ別）への中継。
 「HOUSE STAFF」（別リポジトリ house-staff、Pi の house-staff.service）の声の登録も /maou/staff で渡す。
+「MULTIBALL」（別リポジトリ multiball、Pi の multiball.service）はページも通信も /maou/ball で渡す。
 
 外からの入口が api.atoriba.jp → web プロセスの 1 本だけなので、/maou 以下をそのまま渡す。
 誰を入れるかの判断はゲームのサーバーが行う（ここでは何も見ない）。
@@ -17,6 +18,7 @@ UPSTREAM = (os.getenv("MAOU_UPSTREAM") or "http://127.0.0.1:8090").rstrip("/")
 UPSTREAM_WS = UPSTREAM.replace("http", "ws", 1)
 NEXT_UPSTREAM_WS = (os.getenv("MAOU_NEXT_UPSTREAM") or "http://127.0.0.1:8091").rstrip("/").replace("http", "ws", 1)
 STAFF_UPSTREAM = (os.getenv("MAOU_STAFF_UPSTREAM") or "http://127.0.0.1:8092").rstrip("/")
+BALL_UPSTREAM = (os.getenv("MAOU_BALL_UPSTREAM") or "http://127.0.0.1:8094").rstrip("/")
 STAFF_MAX_BODY = 4_500_000  # 録音 2 つぶん
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
 _PASS_RESPONSE = (
@@ -60,6 +62,12 @@ async def staff_http(request: Request):
     return await _forward(request, STAFF_UPSTREAM, headers, bytes(body) or None, 90)
 
 
+@router.api_route("/maou/ball", methods=["GET", "HEAD"])
+@router.api_route("/maou/ball/{path:path}", methods=["GET", "HEAD"])
+async def ball_http(request: Request):
+    return await _forward(request, BALL_UPSTREAM, {k: request.headers[k] for k in _PASS_REQUEST if k in request.headers})
+
+
 @router.api_route("/maou", methods=["GET", "HEAD"])
 @router.api_route("/maou/{path:path}", methods=["GET", "HEAD"])
 async def maou_http(request: Request):
@@ -89,6 +97,12 @@ async def maou_next_ws(ws: WebSocket):
     await _relay(ws, f"{NEXT_UPSTREAM_WS}/maou/next/ws")
 
 
+@router.websocket("/maou/ball/ws")
+async def maou_ball_ws(ws: WebSocket):
+    # m=solo は 1 人用の結果を送るだけの短い接続
+    await _relay(ws, f"{BALL_UPSTREAM.replace('http', 'ws', 1)}/maou/ball/ws" + ("?m=solo" if ws.query_params.get("m") == "solo" else ""))
+
+
 async def _relay(ws: WebSocket, target: str) -> None:
     headers = {k: ws.headers[k] for k in _PASS_REQUEST if k in ws.headers}
     try:
@@ -104,6 +118,8 @@ async def _relay(ws: WebSocket, target: str) -> None:
         async for m in up:
             if m.type == aiohttp.WSMsgType.TEXT:
                 await ws.send_text(m.data)
+            elif m.type == aiohttp.WSMsgType.BINARY:
+                await ws.send_bytes(m.data)
         code = up.close_code if up.close_code and up.close_code >= 4000 else 1011
 
     async def upward():
@@ -113,6 +129,8 @@ async def _relay(ws: WebSocket, target: str) -> None:
                 return
             if m.get("text") is not None:
                 await up.send_str(m["text"])
+            elif m.get("bytes") is not None:
+                await up.send_bytes(m["bytes"])
 
     tasks = [asyncio.create_task(down()), asyncio.create_task(upward())]
     try:
