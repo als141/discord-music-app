@@ -13,7 +13,7 @@ import aiohttp
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ..api.app_routes import _check_game_guild, _require_member
-from ..services.app_auth import AppUser, user_or_internal
+from ..services.app_auth import AppUser, current_user, user_or_internal
 
 router = APIRouter()
 _CACHE_SEC = 5
@@ -57,3 +57,11 @@ async def play_games(guild_id: str, request: Request, user: Optional[AppUser] = 
         raise HTTPException(status_code=403, detail="このサーバーでの会話からだけ見られます")
     counts = await _playing()
     return {"games": [{**{k: v for k, v in g.items() if k != "health"}, "playing": counts.get(g["id"])} for g in catalog()]}
+
+
+@router.get("/play/{guild_id}/me")
+async def play_me(guild_id: str, user: AppUser = Depends(current_user)):
+    """ゲームの入口（frontend の /api/maou/login）が、入場券を出す前にメンバーかを確かめる"""
+    _check_game_guild(guild_id)
+    await _require_member(guild_id, user)
+    return {"member": True}
