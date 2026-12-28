@@ -110,6 +110,11 @@ async def maou_next_ws(ws: WebSocket):
     await _relay(ws, f"{NEXT_UPSTREAM_WS}/maou/next/ws")
 
 
+@router.websocket("/maou/cut/ws")
+async def maou_cut_ws(ws: WebSocket):
+    await _relay(ws, f"{CUT_UPSTREAM.replace('http', 'ws', 1)}/maou/cut/ws")
+
+
 @router.websocket("/maou/ball/ws")
 async def maou_ball_ws(ws: WebSocket):
     # m=solo は 1 人用の結果を送るだけの短い接続
