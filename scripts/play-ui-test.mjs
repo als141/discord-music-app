@@ -80,9 +80,14 @@ async function phones() {
     check(`スマホ ${w}: 横にはみ出さない・例外なし`, (await noOverflow(page)) && !errors.length, errors[0]);
     if (w === 390) {
       await page.screenshot({ path: join(OUT, 'play-phone.png') });
-      await page.getByRole('button', { name: 'WET PAINTのリンクをコピー' }).click();
-      check('スマホ: PC用のゲームはリンクをコピー', (await page.evaluate(() => navigator.clipboard.readText())) === catalog.find((g) => g.id === 'wet-paint').run.url);
-      check('スマホ: 声の登録はそのまま開ける', (await page.locator('[data-play="house-staff"] a').getAttribute('href'))?.endsWith('/staff/voice/'));
+      const web = catalog.filter((g) => g.run.kind === 'browser'), touch = web.filter((g) => g.run.phone), desk = web.filter((g) => !g.run.phone && !g.run.on_phone);
+      for (const g of touch) check(`スマホ: ${g.title} はそのまま遊べる`, (await page.locator(`[data-play="${g.id}"] a`).first().getAttribute('href')) === g.run.url);
+      if (desk[0]) {
+        await page.getByRole('button', { name: `${desk[0].title}のリンクをコピー` }).click();
+        check(`スマホ: PC用のゲームはリンクをコピー（${desk[0].title}）`, (await page.evaluate(() => navigator.clipboard.readText())) === desk[0].run.url);
+      }
+      const staff = catalog.find((g) => g.id === 'house-staff');
+      if (!staff.run.phone) check('スマホ: 声の登録はそのまま開ける', (await page.locator('[data-play="house-staff"] a').getAttribute('href'))?.endsWith('/staff/voice/'));
     }
     await context.close();
   }
