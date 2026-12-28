@@ -2,9 +2,9 @@
   {
     "id": "ten-second-cut",
     "title": "TEN SECOND CUT",
-    "line": "動けるのは10秒だけ。宝を取って印に戻る。勝った人の10秒が、次の人の相手になって走る",
+    "line": "動けるのは10秒だけ。机の上の宝を奪い合って、印に持ち帰る。ひとりなら、前に勝った人の10秒が相手",
     "cover": "/play/ten-second-cut.webp",
-    "players": [1, 1],
+    "players": [1, 8],
     "state": "trial",
     "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/cut/" },
     "health": "http://127.0.0.1:8095/health"
