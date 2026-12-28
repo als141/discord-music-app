@@ -16,7 +16,7 @@
     "cover": "/play/multiball.webp",
     "players": [1, 8],
     "state": "trial",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/ball/" },
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/ball/", "phone": true },
     "health": "http://127.0.0.1:8094/health"
   },
   {
