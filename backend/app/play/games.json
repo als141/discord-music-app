@@ -6,7 +6,7 @@
     "cover": "/play/ten-second-cut.webp",
     "players": [1, 8],
     "state": "trial",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/cut/" },
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/cut/", "phone": true },
     "health": "http://127.0.0.1:8095/health"
   },
   {
