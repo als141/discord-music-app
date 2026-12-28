@@ -78,7 +78,8 @@
     "state": "ready",
     "run": {
       "kind": "browser",
-      "url": "https://api.atoriba.jp/maou/next/"
+      "url": "https://api.atoriba.jp/maou/next/",
+      "phone": true
     },
     "health": "http://127.0.0.1:8091/health"
   },
@@ -94,7 +95,8 @@
     "state": "trial",
     "run": {
       "kind": "browser",
-      "url": "https://api.atoriba.jp/maou/next/echo.html"
+      "url": "https://api.atoriba.jp/maou/next/echo.html",
+      "phone": true
     }
   },
   {
