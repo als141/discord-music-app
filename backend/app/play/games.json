@@ -1,12 +1,36 @@
 [
   {
+    "id": "forty-two",
+    "title": "42°C",
+    "line": "つぶれかけた村の共同浴場を20日あずかる。熱い湯の常連と、ぬるい湯のよその客。源泉のバルブを自分の手で回して、総会で残せるか",
+    "cover": "/play/forty-two.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/onsen/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8097/health"
+  },
+  {
     "id": "ten-second-cut",
     "title": "TEN SECOND CUT",
     "line": "動けるのは10秒だけ。机の上の宝を奪い合って、印に持ち帰る。ひとりなら、前に勝った人の10秒が相手",
     "cover": "/play/ten-second-cut.webp",
-    "players": [1, 8],
+    "players": [
+      1,
+      8
+    ],
     "state": "trial",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/cut/", "phone": true },
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/cut/",
+      "phone": true
+    },
     "health": "http://127.0.0.1:8095/health"
   },
   {
@@ -14,9 +38,16 @@
     "title": "MULTIBALL",
     "line": "球でも友だちでも、相手のゴールへ打ち込めば1点。打つほど全員が速くなる、2〜3分の球技",
     "cover": "/play/multiball.webp",
-    "players": [1, 8],
+    "players": [
+      1,
+      8
+    ],
     "state": "trial",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/ball/", "phone": true },
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/ball/",
+      "phone": true
+    },
     "health": "http://127.0.0.1:8094/health"
   },
   {
@@ -24,9 +55,15 @@
     "title": "KEEP AWAY",
     "line": "光る紋章を仲間と投げ合って運び、門を開けて逃げ切る。1人は魔王になって全員を捕まえる",
     "cover": "/play/keep-away.webp",
-    "players": [1, 5],
+    "players": [
+      1,
+      5
+    ],
     "state": "trial",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/" },
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/"
+    },
     "health": "http://127.0.0.1:8090/maou/health"
   },
   {
@@ -34,9 +71,15 @@
     "title": "WET PAINT",
     "line": "夜の美術館から絵を盗み出す。ひとりの時に捕まると、偽物と入れ替わる",
     "cover": "/play/wet-paint.webp",
-    "players": [1, 8],
+    "players": [
+      1,
+      8
+    ],
     "state": "ready",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/next/" },
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/next/"
+    },
     "health": "http://127.0.0.1:8091/health"
   },
   {
@@ -44,17 +87,30 @@
     "title": "LAST NIGHT'S CREW",
     "line": "昨日までの自分が動き回る美術館に、5晩つづけて忍び込む",
     "cover": "/play/last-nights-crew.webp",
-    "players": [1, 1],
+    "players": [
+      1,
+      1
+    ],
     "state": "trial",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/next/echo.html" }
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/next/echo.html"
+    }
   },
   {
     "id": "house-staff",
     "title": "HOUSE STAFF",
     "line": "家具に化けた使用人を、使い心地のちがいで見破る。館のテレビは、登録した人の声でしゃべる",
     "cover": "/play/house-staff.webp",
-    "players": [1, 1],
+    "players": [
+      1,
+      1
+    ],
     "state": "trial",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/staff/", "phone": true }
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/staff/",
+      "phone": true
+    }
   }
 ]
