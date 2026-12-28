@@ -55,6 +55,6 @@
     "cover": "/play/house-staff.webp",
     "players": [1, 1],
     "state": "trial",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/staff/", "on_phone": { "label": "声を登録", "url": "https://api.atoriba.jp/maou/staff/voice/" } }
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/staff/", "phone": true }
   }
 ]
