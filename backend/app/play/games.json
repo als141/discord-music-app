@@ -1,5 +1,15 @@
 [
   {
+    "id": "ten-second-cut",
+    "title": "TEN SECOND CUT",
+    "line": "動けるのは10秒だけ。宝を取って印に戻る。勝った人の10秒が、次の人の相手になって走る",
+    "cover": "/play/ten-second-cut.webp",
+    "players": [1, 1],
+    "state": "trial",
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/cut/" },
+    "health": "http://127.0.0.1:8095/health"
+  },
+  {
     "id": "multiball",
     "title": "MULTIBALL",
     "line": "球でも友だちでも、相手のゴールへ打ち込めば1点。打つほど全員が速くなる、2〜3分の球技",

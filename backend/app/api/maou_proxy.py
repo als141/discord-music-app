@@ -2,6 +2,7 @@
 「WET PAINT」（別リポジトリ museum-eyes、Pi の wet-paint.service。ページは maou-castle が配り、通信だけ別）への中継。
 「HOUSE STAFF」（別リポジトリ house-staff、Pi の house-staff.service）の声の登録も /maou/staff で渡す。
 「MULTIBALL」（別リポジトリ multiball、Pi の multiball.service）はページも通信も /maou/ball で渡す。
+「TEN SECOND CUT」（別リポジトリ ten-second-cut、Pi の ten-second-cut.service）は /maou/cut で渡す（撮った回は POST で届く）。
 
 外からの入口が api.atoriba.jp → web プロセスの 1 本だけなので、/maou 以下をそのまま渡す。
 誰を入れるかの判断はゲームのサーバーが行う（ここでは何も見ない）。
@@ -19,7 +20,9 @@ UPSTREAM_WS = UPSTREAM.replace("http", "ws", 1)
 NEXT_UPSTREAM_WS = (os.getenv("MAOU_NEXT_UPSTREAM") or "http://127.0.0.1:8091").rstrip("/").replace("http", "ws", 1)
 STAFF_UPSTREAM = (os.getenv("MAOU_STAFF_UPSTREAM") or "http://127.0.0.1:8092").rstrip("/")
 BALL_UPSTREAM = (os.getenv("MAOU_BALL_UPSTREAM") or "http://127.0.0.1:8094").rstrip("/")
+CUT_UPSTREAM = (os.getenv("MAOU_CUT_UPSTREAM") or "http://127.0.0.1:8095").rstrip("/")
 STAFF_MAX_BODY = 4_500_000  # 録音 2 つぶん
+CUT_MAX_BODY = 48_000  # 10 秒ぶんの動き 1 本
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
 _PASS_RESPONSE = (
     "content-type", "content-length", "cache-control", "etag", "location", "set-cookie", "referrer-policy",
@@ -53,13 +56,23 @@ def _target(base: str, scope_url) -> str:
 @router.api_route("/maou/staff", methods=["GET", "HEAD"])
 @router.api_route("/maou/staff/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "DELETE"])
 async def staff_http(request: Request):
+    return await _forward_body(request, STAFF_UPSTREAM, STAFF_MAX_BODY, 90)
+
+
+@router.api_route("/maou/cut", methods=["GET", "HEAD"])
+@router.api_route("/maou/cut/{path:path}", methods=["GET", "HEAD", "POST"])
+async def cut_http(request: Request):
+    return await _forward_body(request, CUT_UPSTREAM, CUT_MAX_BODY, 20)
+
+
+async def _forward_body(request: Request, base: str, limit: int, read: int):
     headers = {k: request.headers[k] for k in (*_PASS_REQUEST, "content-type") if k in request.headers}
     body = bytearray()
     async for chunk in request.stream():
         body += chunk
-        if len(body) > STAFF_MAX_BODY:
+        if len(body) > limit:
             return PlainTextResponse("送る内容が大きすぎます", status_code=413)
-    return await _forward(request, STAFF_UPSTREAM, headers, bytes(body) or None, 90)
+    return await _forward(request, base, headers, bytes(body) or None, read)
 
 
 @router.api_route("/maou/ball", methods=["GET", "HEAD"])
