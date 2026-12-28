@@ -3,12 +3,14 @@
 「HOUSE STAFF」（別リポジトリ house-staff、Pi の house-staff.service）の声の登録も /maou/staff で渡す。
 「MULTIBALL」（別リポジトリ multiball、Pi の multiball.service）はページも通信も /maou/ball で渡す。
 「TEN SECOND CUT」（別リポジトリ ten-second-cut、Pi の ten-second-cut.service）は /maou/cut で渡す（撮った回は POST で届く）。
+温泉のシミュレーター（別リポジトリ forty-two、Pi の forty-two.service）は /maou/onsen で渡す（続きの控えは POST で届く）。
 
 外からの入口が api.atoriba.jp → web プロセスの 1 本だけなので、/maou 以下をそのまま渡す。
 誰を入れるかの判断はゲームのサーバーが行う（ここでは何も見ない）。
 """
 import asyncio
 import os
+import re
 
 import aiohttp
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
@@ -16,13 +18,14 @@ from fastapi.responses import PlainTextResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
 UPSTREAM = (os.getenv("MAOU_UPSTREAM") or "http://127.0.0.1:8090").rstrip("/")
-UPSTREAM_WS = UPSTREAM.replace("http", "ws", 1)
-NEXT_UPSTREAM_WS = (os.getenv("MAOU_NEXT_UPSTREAM") or "http://127.0.0.1:8091").rstrip("/").replace("http", "ws", 1)
+NEXT_UPSTREAM = (os.getenv("MAOU_NEXT_UPSTREAM") or "http://127.0.0.1:8091").rstrip("/")
 STAFF_UPSTREAM = (os.getenv("MAOU_STAFF_UPSTREAM") or "http://127.0.0.1:8092").rstrip("/")
 BALL_UPSTREAM = (os.getenv("MAOU_BALL_UPSTREAM") or "http://127.0.0.1:8094").rstrip("/")
 CUT_UPSTREAM = (os.getenv("MAOU_CUT_UPSTREAM") or "http://127.0.0.1:8095").rstrip("/")
+ONSEN_UPSTREAM = (os.getenv("MAOU_ONSEN_UPSTREAM") or "http://127.0.0.1:8097").rstrip("/")
 STAFF_MAX_BODY = 4_500_000  # 録音 2 つぶん
 CUT_MAX_BODY = 48_000  # 10 秒ぶんの動き 1 本
+ONSEN_MAX_BODY = 64_000  # 続きの控え 1 つ
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
 _PASS_RESPONSE = (
     "content-type", "content-length", "cache-control", "etag", "location", "set-cookie", "referrer-policy",
@@ -65,6 +68,12 @@ async def cut_http(request: Request):
     return await _forward_body(request, CUT_UPSTREAM, CUT_MAX_BODY, 20)
 
 
+@router.api_route("/maou/onsen", methods=["GET", "HEAD"])
+@router.api_route("/maou/onsen/{path:path}", methods=["GET", "HEAD", "POST"])
+async def onsen_http(request: Request):
+    return await _forward_body(request, ONSEN_UPSTREAM, ONSEN_MAX_BODY, 20)
+
+
 async def _forward_body(request: Request, base: str, limit: int, read: int):
     headers = {k: request.headers[k] for k in (*_PASS_REQUEST, "content-type") if k in request.headers}
     body = bytearray()
@@ -100,25 +109,33 @@ async def _forward(request: Request, base: str, headers: dict, body: bytes | Non
     return StreamingResponse(up.content.iter_chunked(65536), status_code=up.status, headers=out, background=BackgroundTask(up.release))
 
 
+_WS_QUERY = ("v", "m")  # v = 画面の版（古い画面を読み直させる）、m = solo（1 人用の結果を送るだけの短い接続）
+
+
+def _ws_target(ws: WebSocket, base: str) -> str:
+    """通信の行き先。画面が付けた版などは、決めた名前と短い英数字だけ渡す"""
+    q = [f"{k}={v}" for k in _WS_QUERY if (v := ws.query_params.get(k)) and re.fullmatch(r"[A-Za-z0-9_-]{1,16}", v)]
+    return base.replace("http", "ws", 1) + ws.url.path + ("?" + "&".join(q) if q else "")
+
+
 @router.websocket("/maou/ws")
 async def maou_ws(ws: WebSocket):
-    await _relay(ws, f"{UPSTREAM_WS}/maou/ws")
+    await _relay(ws, _ws_target(ws, UPSTREAM))
 
 
 @router.websocket("/maou/next/ws")
 async def maou_next_ws(ws: WebSocket):
-    await _relay(ws, f"{NEXT_UPSTREAM_WS}/maou/next/ws")
+    await _relay(ws, _ws_target(ws, NEXT_UPSTREAM))
 
 
 @router.websocket("/maou/cut/ws")
 async def maou_cut_ws(ws: WebSocket):
-    await _relay(ws, f"{CUT_UPSTREAM.replace('http', 'ws', 1)}/maou/cut/ws")
+    await _relay(ws, _ws_target(ws, CUT_UPSTREAM))
 
 
 @router.websocket("/maou/ball/ws")
 async def maou_ball_ws(ws: WebSocket):
-    # m=solo は 1 人用の結果を送るだけの短い接続
-    await _relay(ws, f"{BALL_UPSTREAM.replace('http', 'ws', 1)}/maou/ball/ws" + ("?m=solo" if ws.query_params.get("m") == "solo" else ""))
+    await _relay(ws, _ws_target(ws, BALL_UPSTREAM))
 
 
 async def _relay(ws: WebSocket, target: str) -> None:

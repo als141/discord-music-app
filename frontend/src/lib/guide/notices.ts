@@ -63,8 +63,8 @@ export const NOTICES: Notice[] = [
     kind: 'feature',
     title: 'アプリからゲームを始められます',
     body:
-      '「遊ぶ」タブに、ドデカ専用のゲームが並びました。WET PAINT・魔王城から脱出・LAST NIGHT\'S CREW は、PC のブラウザですぐ遊べます。別のタブで開くので、音楽は流したままで大丈夫です。',
-    promo: { until: '2027-01-27', summary: 'WET PAINTなど、ドデカ専用のゲームを「遊ぶ」タブからすぐ始められます' },
+      '「遊ぶ」タブに、ドデカ専用のゲームが並びました。どれもブラウザですぐ始められ、スマホで遊べる物も増えています。別のタブで開くので、音楽は流したままで大丈夫です。',
+    promo: { until: '2027-01-27', summary: 'ドデカ専用のゲームを「遊ぶ」タブからすぐ始められます' },
     actions: [{ type: 'open-tab', tab: 'play', label: '開く' }],
     newBadge: { tab: 'play' },
   },

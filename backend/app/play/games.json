@@ -20,6 +20,16 @@
     "health": "http://127.0.0.1:8094/health"
   },
   {
+    "id": "maou-castle",
+    "title": "KEEP AWAY",
+    "line": "光る紋章を仲間と投げ合って運び、門を開けて逃げ切る。1人は魔王になって全員を捕まえる",
+    "cover": "/play/keep-away.webp",
+    "players": [1, 5],
+    "state": "trial",
+    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/" },
+    "health": "http://127.0.0.1:8090/maou/health"
+  },
+  {
     "id": "wet-paint",
     "title": "WET PAINT",
     "line": "夜の美術館から絵を盗み出す。ひとりの時に捕まると、偽物と入れ替わる",
@@ -28,16 +38,6 @@
     "state": "ready",
     "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/next/" },
     "health": "http://127.0.0.1:8091/health"
-  },
-  {
-    "id": "maou-castle",
-    "title": "魔王城から脱出",
-    "line": "1人が魔王、残りは封印を4つ解いて夜明けまでに逃げる",
-    "cover": "/play/maou-castle.webp",
-    "players": [1, 5],
-    "state": "ready",
-    "run": { "kind": "browser", "url": "https://api.atoriba.jp/maou/" },
-    "health": "http://127.0.0.1:8090/maou/health"
   },
   {
     "id": "last-nights-crew",
