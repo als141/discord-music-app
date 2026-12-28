@@ -62,7 +62,8 @@
     "state": "trial",
     "run": {
       "kind": "browser",
-      "url": "https://api.atoriba.jp/maou/"
+      "url": "https://api.atoriba.jp/maou/",
+      "phone": true
     },
     "health": "http://127.0.0.1:8090/maou/health"
   },
