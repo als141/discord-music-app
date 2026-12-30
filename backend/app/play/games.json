@@ -1,5 +1,22 @@
 [
   {
+    "id": "big-haul",
+    "title": "BIG HAUL",
+    "line": "ロープで飛んで、巨大な荷物を自分の陣地まで引きずりこむ3対3。敵は引っこ抜くか、飛んだ勢いで蹴り飛ばす。いまは仲間も敵もAI",
+    "cover": "/play/big-haul.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/haul/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8098/health"
+  },
+  {
     "id": "forty-two",
     "title": "42°C",
     "line": "湯船1つの小さな湯を、好きな形に育てる。露天風呂もサウナも休憩所も好きな所に建てて、バイトを雇い、熱波は自分の手であおぐ",
