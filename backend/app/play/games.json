@@ -17,6 +17,23 @@
     "health": "http://127.0.0.1:8098/health"
   },
   {
+    "id": "bad-hand",
+    "title": "BAD HAND",
+    "line": "負けるたびにカードを1枚引いて、銃がおかしくなる撃ち合い。弾が割れる、止まる、戻ってくる。16種が重なる。いまは相手がAI",
+    "cover": "/play/bad-hand.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/hand/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8099/health"
+  },
+  {
     "id": "forty-two",
     "title": "42°C",
     "line": "湯船1つの小さな湯を、好きな形に育てる。露天風呂もサウナも休憩所も好きな所に建てて、バイトを雇い、熱波は自分の手であおぐ",
