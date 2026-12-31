@@ -1,5 +1,22 @@
 [
   {
+    "id": "weak-links",
+    "title": "WEAK LINKS",
+    "line": "鎖でつながれたゴルフ。打数はみんなで1つ。せーので打てば何人でも1打、落ちた仲間は踏んばって引き上げる。1〜4人、1人ならAIの相棒と",
+    "cover": "/play/weak-links.webp",
+    "players": [
+      1,
+      4
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/links/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8100/health"
+  },
+  {
     "id": "big-haul",
     "title": "BIG HAUL",
     "line": "ロープで飛んで、巨大な荷物を自分の陣地まで引きずりこむ3対3。敵は引っこ抜くか、飛んだ勢いで蹴り飛ばす。いまは仲間も敵もAI",
