@@ -17,7 +17,7 @@ mkdirSync(OUT, { recursive: true });
 const GUILD = '1093915551174234212';
 const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36';
 const MAC = WIN.replace('Windows NT 10.0; Win64; x64', 'Macintosh; Intel Mac OS X 10_15_7');
-const catalog = JSON.parse(readFileSync(join(ROOT, 'backend/app/play/games.json'), 'utf8')).map(({ health, ...g }) => ({ ...g, playing: health ? 0 : null }));
+const catalog = JSON.parse(readFileSync(join(ROOT, 'backend/app/play/games.json'), 'utf8')).map(({ health, ...g }) => ({ ...g, playing: health ? 0 : null, top: g.id === 'there' ? { name: 'テストさん', result: '8部屋', people: 3 } : g.id === 'ten-second-cut' ? { name: 'ABCDEFGHIJKLMNOPQRSTUVWX', result: '1,240', people: null } : null }));
 const sample = { id: 'sample', title: 'SAMPLE', line: 'インストールするゲームの見本', cover: catalog[0].cover, players: [2, 6], state: 'trial', run: { kind: 'install', url: 'https://example.com/a.exe', size_mb: 12300, version: '0.1.0', open: 'irina-sample://play' }, playing: null };
 
 let failures = 0;
@@ -62,6 +62,7 @@ async function desktop() {
     check(`PC: ${g.title} のボタン`, (await a.getAttribute('href')) === g.run.url && (await a.getAttribute('target')) === '_blank' && (await a.innerText()) === (g.run.label ?? '遊ぶ'));
     check(`PC: ${g.title} の画像`, existsSync(join(ROOT, 'frontend/public', g.cover)) && (await page.locator(`[data-play="${g.id}"] img`).evaluate(async (i) => { await i.decode().catch(() => {}); return i.naturalWidth; })) === 1280);
   }
+  check('PC: きょうの1位が、記録のあるゲームにだけ出る', (await page.locator('[data-play-top]').count()) === 2 && /きょうの1位 テストさん 8部屋 · 3人が挑戦/.test((await page.locator('[data-play="there"] [data-play-top]').innerText()).replace(/\s+/g, ' ')));
   check('PC: いる人が0人なら人数を出さない', (await page.getByText(/いま\d+人/).count()) === 0);
   await page.screenshot({ path: join(OUT, 'play-desktop.png') });
   state.games = catalog.map((g) => (g.id === 'maou-castle' ? { ...g, playing: 3 } : g));

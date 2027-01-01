@@ -115,6 +115,12 @@ function PlayCard({ game, phone, windows }: { game: PlayGame; phone: boolean; wi
           {/* 言葉の途中で折り返さない（対応していないブラウザでは今までどおり） */}
           <p className="text-[15px] leading-snug text-foreground" style={{ wordBreak: 'auto-phrase' }}>{game.line}</p>
           <Meta className="mt-1 block" parts={[STATE_LABEL[game.state], playersText(game.players), where]} />
+          {game.top && (
+            <p className="mt-1 truncate text-[13px] text-muted-foreground" data-play-top>
+              きょうの1位 <span className="font-semibold text-foreground">{game.top.name}</span> <span className="text-foreground">{game.top.result}</span>
+              {!!game.top.people && game.top.people > 1 && ` · ${game.top.people}人が挑戦`}
+            </p>
+          )}
         </div>
         <PlayAction game={game} phone={phone} windows={windows} />
       </div>

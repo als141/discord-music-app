@@ -127,6 +127,8 @@ export interface PlayGame {
     | { kind: 'install'; url: string; size_mb: number; version: string; /** 入れたあとに起動する URL（独自の URL スキーム） */ open?: string };
   /** いま遊んでいる人数。分からないときは null */
   playing: number | null;
+  /** きょうの1位。記録の無いゲーム・まだだれも遊んでいない日は null */
+  top?: { name: string; result: string; people: number | null } | null;
 }
 
 // ---- ゲーム置き場 ----

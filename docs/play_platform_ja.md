@@ -17,7 +17,7 @@
 | `state` | `ready` / `trial`（試作）/ `making`（制作中） |
 | `run`（ブラウザ） | `{"kind":"browser","url":…}`。`label` でボタンの文字、`phone: true` でスマホでも開ける。スマホでは別のことができるなら `on_phone: {"label":…, "url":…}` |
 | `run`（インストール） | `{"kind":"install","url":…,"size_mb":…,"version":…,"open":"irina-xxx://play"}`。Windows の人にだけボタンが出る |
-| `health` | 任意。ゲームのサーバーが `{"players": 人数}` を返す Pi の中の URL。画面には渡さない |
+| `health` | 任意。ゲームのサーバーが `{"players": 人数, "top": {"n": 名前, "v": "8部屋", "m": きょう記録を残した人数}}` を返す Pi の中の URL。`top` は任意で、あるとカードに「きょうの1位」が1行出る（だれも居なければ返さない。`test-` の人は入れない）。URL は画面に渡さない |
 
 ログインはゲーム側の入口が行う: Cookie が無ければ `/api/maou/login` → アプリのログインで本人を確かめ、`GET /play/{guild}/me` でメンバーかを聞く → 60 秒・1 回限りの入場券 → ゲーム。アプリにログイン済みなら画面は出ない（利用者の Discord トークンは使わない。アプリのログインより先に切れるため）。
 
