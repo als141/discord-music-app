@@ -1,5 +1,22 @@
 [
   {
+    "id": "doors",
+    "title": "MIND THE DOORS",
+    "line": "ドアが閉まるまで12秒。ホームの客を体ごと押しこむ、毎朝ちがう電車の押し屋。1本17秒、7本の合計を友だちと競う。友だちと同じホームで押すと、となりのドアから人がこぼれる",
+    "cover": "/play/doors.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/doors/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8108/health"
+  },
+  {
     "id": "one-bad-building",
     "title": "ONE BAD BUILDING",
     "line": "毎日1棟、爆薬は3つだけ。柱に貼って順番を決め、レバーを押す。赤い線より低くして、黄色い輪の物は壊さない。友だちの崩れ方もそのまま見られる",

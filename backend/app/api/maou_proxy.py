@@ -44,6 +44,11 @@ GAMES = {  # 入口の名 → Pi のポート。どれも別リポジトリ・�
     "blast": 8105,  # ONE BAD BUILDING
     "crane": 8106,  # EASY DOES IT（続きの控えが届く）
     "fish": 8107,  # ONE BIG FISH
+    "doors": 8108,  # MIND THE DOORS
+    "half": 8109,  # I CUT YOU CHOOSE
+    "lot": 8110,  # FULL LOT（操作の控えが届く）
+    "habits": 8111,  # BAD HABITS（操作の控えが届く）
+    "there": 8112,  # RIGHT THERE（操作の控えが届く）
 }
 GAME_MAX_BODY = 64_000
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
