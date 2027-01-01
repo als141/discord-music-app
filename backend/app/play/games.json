@@ -1,5 +1,22 @@
 [
   {
+    "id": "trust",
+    "title": "TRUST ME",
+    "line": "霧の雪山を滑り降りる。頼りは、先に転んだ友だちが残した名前つきの看板だけ。本当か嘘かを1秒で決める。転んだら、あなたも1枚残せる",
+    "cover": "/play/trust.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/trust/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8118/health"
+  },
+  {
     "id": "lot",
     "title": "FULL LOT",
     "line": "サイドブレーキで横にすべって、光る枠にぴたりと止める。きょういちばん良い1台は、みんなの駐車場に朝5時まで残る",
