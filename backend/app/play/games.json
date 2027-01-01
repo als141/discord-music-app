@@ -1,5 +1,22 @@
 [
   {
+    "id": "pull",
+    "title": "PULL IT OFF",
+    "line": "テーブルクロスを一気に引き抜く。上の物が残るほど高い点。うまくいったら1品足して、次の友だちに回す",
+    "cover": "/play/pull.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/pull/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8114/health"
+  },
+  {
     "id": "half",
     "title": "I CUT YOU CHOOSE",
     "line": "ひと振りで物を真っ二つ。見た目の真ん中ではなく、重さの半分で切る。友だちとは、切った人が最後に残り物を取る",
