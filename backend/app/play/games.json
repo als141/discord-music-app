@@ -1,5 +1,22 @@
 [
   {
+    "id": "hang",
+    "title": "HANG ON ME",
+    "line": "先に飛んだ友だちの影にぶら下がって、振れて、離して飛ぶ。1人では届かない向こう岸まで、みんなの影を橋にして海を渡る",
+    "cover": "/play/hang.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/hang/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8115/health"
+  },
+  {
     "id": "body",
     "title": "OVER MY DEAD BODY",
     "line": "落ちた体がそのまま残って足場になる。自分と友だちの死体をよじ登って、毎日変わる7つの難所を越える",
