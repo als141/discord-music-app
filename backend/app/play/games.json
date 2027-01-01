@@ -1,5 +1,22 @@
 [
   {
+    "id": "body",
+    "title": "OVER MY DEAD BODY",
+    "line": "落ちた体がそのまま残って足場になる。自分と友だちの死体をよじ登って、毎日変わる7つの難所を越える",
+    "cover": "/play/body.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/body/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8113/health"
+  },
+  {
     "id": "habits",
     "title": "BAD HABITS",
     "line": "1回斬られたら終わりの剣の勝負。相手の癖を読んで斬る。3試合であなたの癖を覚えた影ができて、留守の間に友だちと戦う",
