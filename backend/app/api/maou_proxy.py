@@ -17,9 +17,10 @@ HOLD MY FRIEND（友だちをつかんで振り回して投げる対戦。Pi の
 import asyncio
 import os
 import re
+from urllib.parse import unquote
 
 import aiohttp
-from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from starlette.background import BackgroundTask
 
@@ -87,7 +88,19 @@ async def close() -> None:
         await _session.close()
 
 
+def _no_dots(path: str) -> None:
+    """`/maou/<ゲーム>/%2e%2e/health` のような形で、中だけの口(/health・/rank)へ抜けるのを断る。"""
+    for _ in range(4):  # 二重・三重に符号化した %252e なども
+        if any(part in (".", "..") for part in path.replace("\\", "/").split("/")):
+            raise HTTPException(status_code=404)
+        path, before = unquote(path), path
+        if path == before:
+            return
+    raise HTTPException(status_code=404)
+
+
 def _target(base: str, scope_url) -> str:
+    _no_dots(scope_url.path)
     return f"{base}{scope_url.path}" + (f"?{scope_url.query}" if scope_url.query else "")
 
 
