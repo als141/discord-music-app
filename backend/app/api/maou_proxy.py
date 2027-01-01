@@ -55,6 +55,8 @@ GAMES = {  # 入口の名 → Pi のポート。どれも別リポジトリ・�
     "around": 8116,  # WHAT GOES AROUND
     "after": 8117,  # AFTER YOU
     "trust": 8118,  # TRUST ME
+    "trim": 8119,  # JUST A TRIM
+    "notime": 8120,  # NO TIME
 }
 GAME_MAX_BODY = 64_000
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
