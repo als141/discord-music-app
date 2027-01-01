@@ -1,5 +1,39 @@
 [
   {
+    "id": "pass-the-light",
+    "title": "PASS THE LIGHT",
+    "line": "真っ暗な館に、灯りは全員で1つ。投げると飛んだぶんだけ明るくなる。荷物を持つと両手がふさがるので、仲間に照らしてもらって運び出す",
+    "cover": "/play/pass-the-light.webp",
+    "players": [
+      1,
+      6
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/light/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8104/health"
+  },
+  {
+    "id": "one-big-fish",
+    "title": "ONE BIG FISH",
+    "line": "しゃべりながら釣る湖。いつ来ていつ抜けてもいい。竿を振る速さで飛ぶ距離が変わり、数分に1度、全員の糸で引かないと上がらない大物が来る",
+    "cover": "/play/one-big-fish.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/fish/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8107/health"
+  },
+  {
     "id": "bad-witness",
     "title": "BAD WITNESS",
     "line": "犯人を3秒だけ見て、12秒で似顔絵を描く。その下手な絵を頼りに、友だちが人ごみから犯人を探して飛びつく。最後に絵と本人を並べて見せ合う",
