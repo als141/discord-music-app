@@ -9,6 +9,7 @@ Pi の bad-hand.service）は /maou/hand で渡す（遊ばれた記録は POST 
 WEAK LINKS（鎖でつながったゴルフ。Pi の weak-links.service）は /maou/links で渡す。
 FOLLOW THAT IDIOT（先頭の車の跡が道になるレース。Pi の follow-that-idiot.service）は /maou/idiot で渡す。
 HOLD MY FRIEND（友だちをつかんで振り回して投げる対戦。Pi の hold-my-friend.service）は /maou/friend で渡す。
+新しいゲームは下の GAMES に「入口の名: ポート」を 1 行足すだけでよい（ページ・記録・通信をまとめて渡す）。
 
 外からの入口が api.atoriba.jp → web プロセスの 1 本だけなので、/maou 以下をそのまま渡す。
 誰を入れるかの判断はゲームのサーバーが行う（ここでは何も見ない）。
@@ -37,6 +38,14 @@ STAFF_MAX_BODY = 4_500_000  # 録音 2 つぶん
 CUT_MAX_BODY = 48_000  # 10 秒ぶんの動き 1 本
 ONSEN_MAX_BODY = 64_000  # 続きの控え 1 つ
 LOG_MAX_BODY = 4_000  # 遊ばれた記録 1 件
+GAMES = {  # 入口の名 → Pi のポート。どれも別リポジトリ・別サービス
+    "witness": 8103,  # BAD WITNESS（似顔絵は線の点の列で届く）
+    "light": 8104,  # PASS THE LIGHT
+    "blast": 8105,  # ONE BAD BUILDING
+    "crane": 8106,  # EASY DOES IT（続きの控えが届く）
+    "fish": 8107,  # ONE BIG FISH
+}
+GAME_MAX_BODY = 64_000
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
 _PASS_RESPONSE = (
     "content-type", "content-length", "cache-control", "etag", "location", "set-cookie", "referrer-policy",
@@ -113,6 +122,24 @@ async def idiot_http(request: Request):
 @router.api_route("/maou/friend/{path:path}", methods=["GET", "HEAD", "POST"])
 async def friend_http(request: Request):
     return await _forward_body(request, FRIEND_UPSTREAM, LOG_MAX_BODY, 20)
+
+
+def _add_game(name: str, port: int) -> None:
+    base = f"http://127.0.0.1:{port}"
+
+    async def http(request: Request):
+        return await _forward_body(request, base, GAME_MAX_BODY, 20)
+
+    async def ws(ws: WebSocket):
+        await _relay(ws, _ws_target(ws, base))
+
+    router.add_api_route(f"/maou/{name}", http, methods=["GET", "HEAD"], name=f"{name}_http")
+    router.add_api_route(f"/maou/{name}/{{path:path}}", http, methods=["GET", "HEAD", "POST"], name=f"{name}_http_path")
+    router.add_api_websocket_route(f"/maou/{name}/ws", ws, name=f"{name}_ws")
+
+
+for _name, _port in GAMES.items():
+    _add_game(_name, _port)
 
 
 async def _forward_body(request: Request, base: str, limit: int, read: int):
