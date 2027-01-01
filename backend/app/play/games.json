@@ -1,5 +1,22 @@
 [
   {
+    "id": "bad-witness",
+    "title": "BAD WITNESS",
+    "line": "犯人を3秒だけ見て、12秒で似顔絵を描く。その下手な絵を頼りに、友だちが人ごみから犯人を探して飛びつく。最後に絵と本人を並べて見せ合う",
+    "cover": "/play/bad-witness.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/witness/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8103/health"
+  },
+  {
     "id": "hold-my-friend",
     "title": "HOLD MY FRIEND",
     "line": "友だちの足をつかみ、ぐるぐる回して、屋根の外へ投げる。投げられる側も、手をつかめば道連れにできる。30秒を6回、1〜8人",
