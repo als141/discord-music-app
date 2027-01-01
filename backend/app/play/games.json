@@ -1,5 +1,22 @@
 [
   {
+    "id": "five",
+    "title": "FIVE A DAY",
+    "line": "毎日5本を選んで、友だちと表で競う。遊ぶたびに自分の行が埋まり、だれかを抜くたびに点が増える。1本は数分、朝5時に次の5本へ",
+    "cover": "/play/five.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/five/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8121/health"
+  },
+  {
     "id": "trust",
     "title": "TRUST ME",
     "line": "霧の雪山を滑り降りる。頼りは、先に転んだ友だちが残した名前つきの看板だけ。本当か嘘かを1秒で決める。転んだら、あなたも1枚残せる",
