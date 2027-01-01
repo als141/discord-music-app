@@ -1,5 +1,22 @@
 [
   {
+    "id": "one-bad-building",
+    "title": "ONE BAD BUILDING",
+    "line": "毎日1棟、爆薬は3つだけ。柱に貼って順番を決め、レバーを押す。赤い線より低くして、黄色い輪の物は壊さない。友だちの崩れ方もそのまま見られる",
+    "cover": "/play/one-bad-building.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/blast/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8105/health"
+  },
+  {
     "id": "pass-the-light",
     "title": "PASS THE LIGHT",
     "line": "真っ暗な館に、灯りは全員で1つ。投げると飛んだぶんだけ明るくなる。荷物を持つと両手がふさがるので、仲間に照らしてもらって運び出す",
