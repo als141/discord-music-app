@@ -8,6 +8,7 @@
 Pi の bad-hand.service）は /maou/hand で渡す（遊ばれた記録は POST で届く）。
 WEAK LINKS（鎖でつながったゴルフ。Pi の weak-links.service）は /maou/links で渡す。
 FOLLOW THAT IDIOT（先頭の車の跡が道になるレース。Pi の follow-that-idiot.service）は /maou/idiot で渡す。
+HOLD MY FRIEND（友だちをつかんで振り回して投げる対戦。Pi の hold-my-friend.service）は /maou/friend で渡す。
 
 外からの入口が api.atoriba.jp → web プロセスの 1 本だけなので、/maou 以下をそのまま渡す。
 誰を入れるかの判断はゲームのサーバーが行う（ここでは何も見ない）。
@@ -31,6 +32,7 @@ HAUL_UPSTREAM = (os.getenv("MAOU_HAUL_UPSTREAM") or "http://127.0.0.1:8098").rst
 HAND_UPSTREAM = (os.getenv("MAOU_HAND_UPSTREAM") or "http://127.0.0.1:8099").rstrip("/")
 LINKS_UPSTREAM = (os.getenv("MAOU_LINKS_UPSTREAM") or "http://127.0.0.1:8100").rstrip("/")
 IDIOT_UPSTREAM = (os.getenv("MAOU_IDIOT_UPSTREAM") or "http://127.0.0.1:8101").rstrip("/")
+FRIEND_UPSTREAM = (os.getenv("MAOU_FRIEND_UPSTREAM") or "http://127.0.0.1:8102").rstrip("/")
 STAFF_MAX_BODY = 4_500_000  # 録音 2 つぶん
 CUT_MAX_BODY = 48_000  # 10 秒ぶんの動き 1 本
 ONSEN_MAX_BODY = 64_000  # 続きの控え 1 つ
@@ -105,6 +107,12 @@ async def links_http(request: Request):
 @router.api_route("/maou/idiot/{path:path}", methods=["GET", "HEAD", "POST"])
 async def idiot_http(request: Request):
     return await _forward_body(request, IDIOT_UPSTREAM, LOG_MAX_BODY, 20)
+
+
+@router.api_route("/maou/friend", methods=["GET", "HEAD"])
+@router.api_route("/maou/friend/{path:path}", methods=["GET", "HEAD", "POST"])
+async def friend_http(request: Request):
+    return await _forward_body(request, FRIEND_UPSTREAM, LOG_MAX_BODY, 20)
 
 
 async def _forward_body(request: Request, base: str, limit: int, read: int):
@@ -189,6 +197,11 @@ async def maou_links_ws(ws: WebSocket):
 @router.websocket("/maou/idiot/ws")
 async def maou_idiot_ws(ws: WebSocket):
     await _relay(ws, _ws_target(ws, IDIOT_UPSTREAM))
+
+
+@router.websocket("/maou/friend/ws")
+async def maou_friend_ws(ws: WebSocket):
+    await _relay(ws, _ws_target(ws, FRIEND_UPSTREAM))
 
 
 async def _relay(ws: WebSocket, target: str) -> None:
