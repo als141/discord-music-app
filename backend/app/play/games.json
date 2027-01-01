@@ -1,5 +1,22 @@
 [
   {
+    "id": "half",
+    "title": "I CUT YOU CHOOSE",
+    "line": "ひと振りで物を真っ二つ。見た目の真ん中ではなく、重さの半分で切る。友だちとは、切った人が最後に残り物を取る",
+    "cover": "/play/half.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/half/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8109/health"
+  },
+  {
     "id": "there",
     "title": "RIGHT THERE",
     "line": "部屋のどこかに、まわりの色に化けただれかが居る。11秒以内に見つけて押す。自分も隠れておけば、あとで探しに来た友だちの目になって「すぐ横を見ていた」を見返せる",
