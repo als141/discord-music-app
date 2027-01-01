@@ -52,6 +52,7 @@ GAMES = {  # 入口の名 → Pi のポート。どれも別リポジトリ・�
     "body": 8113,  # OVER MY DEAD BODY（倒れた体の控えが届く）
     "pull": 8114,  # PULL IT OFF（引いた手の動きの控えが届く）
     "hang": 8115,  # HANG ON ME（操作の控えが届く）
+    "around": 8116,  # WHAT GOES AROUND
 }
 GAME_MAX_BODY = 64_000
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
