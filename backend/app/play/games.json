@@ -1,5 +1,22 @@
 [
   {
+    "id": "there",
+    "title": "RIGHT THERE",
+    "line": "部屋のどこかに、まわりの色に化けただれかが居る。11秒以内に見つけて押す。自分も隠れておけば、あとで探しに来た友だちの目になって「すぐ横を見ていた」を見返せる",
+    "cover": "/play/there.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/there/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8112/health"
+  },
+  {
     "id": "doors",
     "title": "MIND THE DOORS",
     "line": "ドアが閉まるまで12秒。ホームの客を体ごと押しこむ、毎朝ちがう電車の押し屋。1本17秒、7本の合計を友だちと競う。友だちと同じホームで押すと、となりのドアから人がこぼれる",
