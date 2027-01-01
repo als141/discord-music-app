@@ -1,5 +1,22 @@
 [
   {
+    "id": "lot",
+    "title": "FULL LOT",
+    "line": "サイドブレーキで横にすべって、光る枠にぴたりと止める。きょういちばん良い1台は、みんなの駐車場に朝5時まで残る",
+    "cover": "/play/lot.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/lot/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8110/health"
+  },
+  {
     "id": "around",
     "title": "WHAT GOES AROUND",
     "line": "小さな星の上で全員いっしょに撃つ。外れた弾は消えずに星を回り続け、何回も後に、だれかか自分の背中に当たる",
