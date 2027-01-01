@@ -1,5 +1,19 @@
 [
   {
+    "id": "follow-that-idiot",
+    "title": "FOLLOW THAT IDIOT",
+    "line": "先頭の車が走った跡が、そのまま道になるレース。先頭は曲げて、跳んで、後ろを落とす。後ろはぶつかって先頭を奪う。1試合2分半、1〜8人",
+    "cover": "/play/follow-that-idiot.webp",
+    "players": [1, 8],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/idiot/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8101/health"
+  },
+  {
     "id": "weak-links",
     "title": "WEAK LINKS",
     "line": "鎖でつながれたゴルフ。打数はみんなで1つ。せーので打てば何人でも1打、落ちた仲間は踏んばって引き上げる。1〜4人、1人ならAIの相棒と",
