@@ -1,5 +1,22 @@
 [
   {
+    "id": "crane",
+    "title": "EASY DOES IT",
+    "line": "タワークレーンで荷の揺れを止めて、印の上にぴたりと下ろす。14日でビルを1本建てる現場と、友だちの影と競う1分の1荷勝負",
+    "cover": "/play/crane.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/crane/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8106/health"
+  },
+  {
     "id": "hang",
     "title": "HANG ON ME",
     "line": "先に飛んだ友だちの影にぶら下がって、振れて、離して飛ぶ。1人では届かない向こう岸まで、みんなの影を橋にして海を渡る",
