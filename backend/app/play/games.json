@@ -1,5 +1,22 @@
 [
   {
+    "id": "around",
+    "title": "WHAT GOES AROUND",
+    "line": "小さな星の上で全員いっしょに撃つ。外れた弾は消えずに星を回り続け、何回も後に、だれかか自分の背中に当たる",
+    "cover": "/play/around.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/around/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8116/health"
+  },
+  {
     "id": "crane",
     "title": "EASY DOES IT",
     "line": "タワークレーンで荷の揺れを止めて、印の上にぴたりと下ろす。14日でビルを1本建てる現場と、友だちの影と競う1分の1荷勝負",
