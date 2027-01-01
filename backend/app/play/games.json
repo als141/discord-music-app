@@ -1,5 +1,22 @@
 [
   {
+    "id": "habits",
+    "title": "BAD HABITS",
+    "line": "1回斬られたら終わりの剣の勝負。相手の癖を読んで斬る。3試合であなたの癖を覚えた影ができて、留守の間に友だちと戦う",
+    "cover": "/play/habits.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/habits/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8111/health"
+  },
+  {
     "id": "pull",
     "title": "PULL IT OFF",
     "line": "テーブルクロスを一気に引き抜く。上の物が残るほど高い点。うまくいったら1品足して、次の友だちに回す",
