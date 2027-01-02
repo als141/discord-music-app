@@ -1,5 +1,22 @@
 [
   {
+    "id": "notime",
+    "title": "NO TIME",
+    "line": "3〜5秒の小さなゲームが次々に来る勝ち抜き戦。英語1語の号令に全員同時に応える。落ちた人は次のお題を選び、残った人を名指しで邪魔する",
+    "cover": "/play/notime.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/notime/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8120/health"
+  },
+  {
     "id": "after",
     "title": "AFTER YOU",
     "line": "友だちが罠を仕掛けた部屋を駆け抜け、いちばん上に自分の罠の部屋を足す。だれが何回やられたかが、作った人に届く。塔は朝5時に建て直し",
