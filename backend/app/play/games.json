@@ -1,5 +1,22 @@
 [
   {
+    "id": "tip",
+    "title": "TIPPING POINT",
+    "line": "皿をどんどん積んで、食堂の奥の長机まで20秒で運ぶ。傾いたら、倒れる方へ走って受け直す。届けた枚数だけが記録になり、友だちの塔と高さで並ぶ",
+    "cover": "/play/tip.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/tip/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8127/health"
+  },
+  {
     "id": "dig",
     "title": "CALL BEFORE YOU DIG",
     "line": "油圧ショベルで、きょうの庭を10すくいだけ掘る。お宝は値段つき、管を破ると噴水か火柱で弁償。友だちの掘った穴は朝5時まで残る",
