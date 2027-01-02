@@ -1,5 +1,23 @@
 [
   {
+    "id": "back",
+    "title": "BACK IT UP",
+    "line": "後ろがほとんど見えない大型トレーラーを、外に立った友だちの声を頼りに、バックで入れる。1回ごとに運転手が交代。誘導する人は、真後ろにいるとひかれる",
+    "cover": "/play/back.webp",
+    "players": [
+      1,
+      6
+    ],
+    "state": "trial",
+    "how": "live",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/back/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8130/health"
+  },
+  {
     "id": "firm",
     "title": "EXTRA FIRM",
     "line": "夜の屋台で、麺を茹でて、鋭く振って湯を切る。きょうの18杯を100秒で捌いて、売上で競う。いちばん良い丼といちばん悪い丼は、友だちの壁に貼られる",
