@@ -62,6 +62,8 @@ GAMES = {  # 入口の名 → Pi のポート。どれも別リポジトリ・�
     "horse": 8123,  # HALF A HORSE
     "fault": 8124,  # NOT MY FAULT
     "dig": 8125,  # CALL BEFORE YOU DIG
+    "close": 8126,  # TOO CLOSE
+    "tip": 8127,  # TIPPING POINT
 }
 GAME_MAX_BODY = 64_000
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
