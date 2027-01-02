@@ -1,5 +1,22 @@
 [
   {
+    "id": "fault",
+    "title": "NOT MY FAULT",
+    "line": "猫パンチ1回で、部屋じゅうを壊す。本が倒れて、ボールが転がって、吊ったピアノが落ちる。部屋は1日1つで、壊した金額を友だちと競う",
+    "cover": "/play/fault.webp",
+    "players": [
+      1,
+      1
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/fault/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8124/health"
+  },
+  {
     "id": "horse",
     "title": "HALF A HORSE",
     "line": "2人で1頭の馬の着ぐるみに入る、最大4頭の障害物競走。前足と後ろ足が別々に跳ぶので、ずれると胴が伸びて、裂ける。相方は1レースごとに替わる",
