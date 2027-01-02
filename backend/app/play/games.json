@@ -1,5 +1,23 @@
 [
   {
+    "id": "skip",
+    "title": "SKIP TOWN",
+    "line": "水切りの石を、跳ねる瞬間に押して飛ばす。1投ごとにカエルや太鼓や鈴を選んで水面に置くと、点が掛け算で桁外れになる。きょうの池は全員同じ",
+    "cover": "/play/skip.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "how": "relay",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/skip/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8132/health"
+  },
+  {
     "id": "back",
     "title": "BACK IT UP",
     "line": "後ろがほとんど見えない大型トレーラーを、外に立った友だちの声を頼りに、バックで入れる。1回ごとに運転手が交代。誘導する人は、真後ろにいるとひかれる",
