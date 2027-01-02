@@ -1,5 +1,22 @@
 [
   {
+    "id": "sender",
+    "title": "RETURN TO SENDER",
+    "line": "自分あての荷物爆弾を、届く瞬間に打ち返して、指した人へ送りつける。打つたびに速くなり、最後の1人が判子1つ。3つで優勝",
+    "cover": "/play/sender.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/sender/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8128/health"
+  },
+  {
     "id": "tip",
     "title": "TIPPING POINT",
     "line": "皿をどんどん積んで、食堂の奥の長机まで20秒で運ぶ。傾いたら、倒れる方へ走って受け直す。届けた枚数だけが記録になり、友だちの塔と高さで並ぶ",
