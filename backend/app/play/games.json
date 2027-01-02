@@ -1,5 +1,22 @@
 [
   {
+    "id": "trim",
+    "title": "JUST A TRIM",
+    "line": "お客を写真のとおりに50秒で刈る床屋。くしゃみや居眠りで手元が狂うと、頭に道ができる。きょうの客はみんな同じで、刈った頭が棚に並ぶ",
+    "cover": "/play/trim.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/trim/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8119/health"
+  },
+  {
     "id": "notime",
     "title": "NO TIME",
     "line": "3〜5秒の小さなゲームが次々に来る勝ち抜き戦。英語1語の号令に全員同時に応える。落ちた人は次のお題を選び、残った人を名指しで邪魔する",
