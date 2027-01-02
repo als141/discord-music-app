@@ -64,6 +64,8 @@ GAMES = {  # 入口の名 → Pi のポート。どれも別リポジトリ・�
     "dig": 8125,  # CALL BEFORE YOU DIG
     "close": 8126,  # TOO CLOSE
     "tip": 8127,  # TIPPING POINT
+    "sender": 8128,  # RETURN TO SENDER
+    "firm": 8129,  # EXTRA FIRM
 }
 GAME_MAX_BODY = 64_000
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
