@@ -70,6 +70,8 @@ GAMES = {  # 入口の名 → Pi のポート。どれも別リポジトリ・�
     "call": 8131,  # LAST CALL
     "skip": 8132,  # SKIP TOWN
     "blink": 8133,  # YOU BLINKED
+    "seat": 8134,  # HOT SEAT
+    "bucket": 8135,  # BUCKET LIST
 }
 GAME_MAX_BODY = 64_000
 _PASS_REQUEST = ("cookie", "if-none-match", "origin")
