@@ -1,5 +1,22 @@
 [
   {
+    "id": "close",
+    "title": "TOO CLOSE",
+    "line": "ウィングスーツで谷を落ちて、岩の隙間を友だちより1cm近く抜ける。パラシュートを開く前にぶつかると、その回の記録は全部消える。谷は1日1つ",
+    "cover": "/play/close.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/close/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8126/health"
+  },
+  {
     "id": "fault",
     "title": "NOT MY FAULT",
     "line": "猫パンチ1回で、部屋じゅうを壊す。本が倒れて、ボールが転がって、吊ったピアノが落ちる。部屋は1日1つで、壊した金額を友だちと競う",
