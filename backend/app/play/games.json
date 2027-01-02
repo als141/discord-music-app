@@ -9,6 +9,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/firm/",
@@ -26,6 +27,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/sender/",
@@ -43,6 +45,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/tip/",
@@ -60,6 +63,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/dig/",
@@ -77,6 +81,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/close/",
@@ -94,6 +99,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/fault/",
@@ -111,6 +117,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/horse/",
@@ -128,6 +135,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/trim/",
@@ -145,6 +153,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/notime/",
@@ -162,6 +171,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/after/",
@@ -179,6 +189,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/five/",
@@ -196,6 +207,7 @@
       1
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/trust/",
@@ -213,6 +225,7 @@
       1
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/lot/",
@@ -230,6 +243,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/around/",
@@ -247,6 +261,7 @@
       1
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/crane/",
@@ -264,6 +279,7 @@
       1
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/hang/",
@@ -281,6 +297,7 @@
       1
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/body/",
@@ -298,6 +315,7 @@
       1
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/habits/",
@@ -315,6 +333,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/pull/",
@@ -332,6 +351,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/half/",
@@ -349,6 +369,7 @@
       8
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/there/",
@@ -366,6 +387,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/doors/",
@@ -383,6 +405,7 @@
       1
     ],
     "state": "trial",
+    "how": "relay",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/blast/",
@@ -400,6 +423,7 @@
       6
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/light/",
@@ -417,6 +441,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/fish/",
@@ -434,6 +459,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/witness/",
@@ -451,6 +477,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/friend/",
@@ -465,6 +492,7 @@
     "cover": "/play/follow-that-idiot.webp",
     "players": [1, 8],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/idiot/",
@@ -482,6 +510,7 @@
       4
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/links/",
@@ -499,6 +528,7 @@
       1
     ],
     "state": "trial",
+    "how": "solo",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/haul/",
@@ -516,6 +546,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/hand/",
@@ -533,6 +564,7 @@
       1
     ],
     "state": "trial",
+    "how": "solo",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/onsen/",
@@ -550,6 +582,7 @@
       8
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/cut/",
@@ -567,6 +600,7 @@
       16
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/ball/",
@@ -584,6 +618,7 @@
       5
     ],
     "state": "trial",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/",
@@ -601,6 +636,7 @@
       8
     ],
     "state": "ready",
+    "how": "live",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/next/",
@@ -618,6 +654,7 @@
       1
     ],
     "state": "trial",
+    "how": "solo",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/next/echo.html",
@@ -634,6 +671,7 @@
       1
     ],
     "state": "trial",
+    "how": "solo",
     "run": {
       "kind": "browser",
       "url": "https://api.atoriba.jp/maou/staff/",

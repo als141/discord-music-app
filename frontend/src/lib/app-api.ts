@@ -122,6 +122,8 @@ export interface PlayGame {
   /** [最少, 最大]。未定は null */
   players: [number, number] | null;
   state: 'ready' | 'trial' | 'making';
+  /** live=同時に集まって遊ぶ / relay=1人ずつ、時間をずらして友だちと競う / solo=1人用 */
+  how?: 'live' | 'relay' | 'solo';
   run:
     | { kind: 'browser'; url: string; label?: string; /** スマホでも使える */ phone?: boolean; on_phone?: { label: string; url: string } }
     | { kind: 'install'; url: string; size_mb: number; version: string; /** 入れたあとに起動する URL（独自の URL スキーム） */ open?: string };

@@ -14,6 +14,7 @@
 |---|---|
 | `title` `line` | 題名は英語。`line` は何をするゲームかを 1 文で |
 | `players` | `[最少, 最大]`。未定は `null` |
+| `how` | 遊び方。`live`（同時に集まって遊ぶ）/ `relay`（1人ずつ、時間をずらして友だちと競う）/ `solo`（1人用） |
 | `state` | `ready` / `trial`（試作）/ `making`（制作中） |
 | `run`（ブラウザ） | `{"kind":"browser","url":…}`。`label` でボタンの文字、`phone: true` でスマホでも開ける。スマホでは別のことができるなら `on_phone: {"label":…, "url":…}` |
 | `run`（インストール） | `{"kind":"install","url":…,"size_mb":…,"version":…,"open":"irina-xxx://play"}`。Windows の人にだけボタンが出る |

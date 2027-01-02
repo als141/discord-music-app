@@ -56,15 +56,18 @@ const noOverflow = (page) => page.evaluate(() => document.documentElement.scroll
 async function desktop() {
   const { page, state, errors, context } = await open([1376, 900], catalog);
   await page.locator('[data-play]').first().waitFor({ timeout: 40000 });
-  check(`PC: ${catalog.length}本が games.json の順に並ぶ`, JSON.stringify(await titles(page)) === JSON.stringify(catalog.map((g) => g.id)));
+  const lead = [catalog.find((g) => g.id !== 'five'), catalog.find((g) => g.id === 'five')]; // 大きい2つ: いちばん新しいゲームと FIVE A DAY
+  check(`PC: ${catalog.length}本。大きい2つのあとは games.json の順`, JSON.stringify(await titles(page)) === JSON.stringify([...lead, ...catalog.filter((g) => !lead.includes(g))].map((g) => g.id)));
+  check('PC: 遊び方を言葉で出す（同時に・時間をずらして・1人用）', /1〜8人で同時に/.test(await page.locator('[data-play="sender"]').innerText()) && /時間をずらして友だちと/.test(await page.locator('[data-play="tip"]').innerText()) && /1人用/.test(await page.locator('[data-play="forty-two"]').innerText()) && catalog.every((g) => ['live', 'relay', 'solo'].includes(g.how)));
   for (const g of catalog) {
     const a = page.locator(`[data-play="${g.id}"] a`);
-    check(`PC: ${g.title} のボタン`, (await a.getAttribute('href')) === g.run.url && (await a.getAttribute('target')) === '_blank' && (await a.innerText()) === (g.run.label ?? '遊ぶ'));
+    check(`PC: ${g.title} のボタン`, (await a.getAttribute('href')) === g.run.url && (await a.getAttribute('target')) === '_blank' && (await a.getAttribute('aria-label')) === `${g.title}（${g.run.label ?? '遊ぶ'}）`);
     check(`PC: ${g.title} の画像`, existsSync(join(ROOT, 'frontend/public', g.cover)) && (await page.locator(`[data-play="${g.id}"] img`).evaluate(async (i) => { await i.decode().catch(() => {}); return i.naturalWidth; })) === 1280);
   }
   check('PC: きょうの1位が、記録のあるゲームにだけ出る', (await page.locator('[data-play-top]').count()) === 2 && /きょうの1位 テストさん 8部屋 · 3人が挑戦/.test((await page.locator('[data-play="there"] [data-play-top]').innerText()).replace(/\s+/g, ' ')));
   check('PC: いる人が0人なら人数を出さない', (await page.getByText(/いま\d+人/).count()) === 0);
   await page.screenshot({ path: join(OUT, 'play-desktop.png') });
+  const PH = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-play]')].map((x) => x.getBoundingClientRect().bottom))); console.log('     PC の長さ', Math.round(PH));
   state.games = catalog.map((g) => (g.id === 'maou-castle' ? { ...g, playing: 3 } : g));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // ゲームのタブから戻った
   await page.getByText('いま3人').waitFor({ timeout: 5000 });
@@ -81,6 +84,8 @@ async function phones() {
     check(`スマホ ${w}: 横にはみ出さない・例外なし`, (await noOverflow(page)) && !errors.length, errors[0]);
     if (w === 390) {
       await page.screenshot({ path: join(OUT, 'play-phone.png') });
+      console.log('     スマホの長さ', Math.round(await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-play]')].map((x) => x.getBoundingClientRect().bottom)))));
+      await page.locator('[data-play-rest]').scrollIntoViewIfNeeded(); await page.locator('[data-play="close"]').scrollIntoViewIfNeeded(); await page.waitForTimeout(600); await page.screenshot({ path: join(OUT, 'play-phone-2.png') });
       const web = catalog.filter((g) => g.run.kind === 'browser'), touch = web.filter((g) => g.run.phone), desk = web.filter((g) => !g.run.phone && !g.run.on_phone);
       for (const g of touch) check(`スマホ: ${g.title} はそのまま遊べる`, (await page.locator(`[data-play="${g.id}"] a`).first().getAttribute('href')) === g.run.url);
       if (desk[0]) {
