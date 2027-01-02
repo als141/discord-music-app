@@ -1,5 +1,22 @@
 [
   {
+    "id": "horse",
+    "title": "HALF A HORSE",
+    "line": "2人で1頭の馬の着ぐるみに入る、最大4頭の障害物競走。前足と後ろ足が別々に跳ぶので、ずれると胴が伸びて、裂ける。相方は1レースごとに替わる",
+    "cover": "/play/horse.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/horse/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8123/health"
+  },
+  {
     "id": "trim",
     "title": "JUST A TRIM",
     "line": "お客を写真のとおりに50秒で刈る床屋。くしゃみや居眠りで手元が狂うと、頭に道ができる。きょうの客はみんな同じで、刈った頭が棚に並ぶ",
