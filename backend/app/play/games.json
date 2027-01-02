@@ -1,5 +1,22 @@
 [
   {
+    "id": "dig",
+    "title": "CALL BEFORE YOU DIG",
+    "line": "油圧ショベルで、きょうの庭を10すくいだけ掘る。お宝は値段つき、管を破ると噴水か火柱で弁償。友だちの掘った穴は朝5時まで残る",
+    "cover": "/play/dig.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/dig/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8125/health"
+  },
+  {
     "id": "close",
     "title": "TOO CLOSE",
     "line": "ウィングスーツで谷を落ちて、岩の隙間を友だちより1cm近く抜ける。パラシュートを開く前にぶつかると、その回の記録は全部消える。谷は1日1つ",
