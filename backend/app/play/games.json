@@ -1,5 +1,22 @@
 [
   {
+    "id": "firm",
+    "title": "EXTRA FIRM",
+    "line": "夜の屋台で、麺を茹でて、鋭く振って湯を切る。きょうの18杯を100秒で捌いて、売上で競う。いちばん良い丼といちばん悪い丼は、友だちの壁に貼られる",
+    "cover": "/play/firm.webp",
+    "players": [
+      1,
+      8
+    ],
+    "state": "trial",
+    "run": {
+      "kind": "browser",
+      "url": "https://api.atoriba.jp/maou/firm/",
+      "phone": true
+    },
+    "health": "http://127.0.0.1:8129/health"
+  },
+  {
     "id": "sender",
     "title": "RETURN TO SENDER",
     "line": "自分あての荷物爆弾を、届く瞬間に打ち返して、指した人へ送りつける。打つたびに速くなり、最後の1人が判子1つ。3つで優勝",
